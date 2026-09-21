@@ -150,15 +150,29 @@ requirement of `data-schema.md`. The subsystem sets the pole rows to the
 vertical view's own value at that pole: `gv[90]` for `theta = 0` (+Z) and
 `gv[270]` for `theta = 180` (-Z).
 
-This is not a patch applied to satisfy the contract — it is the formula's
-continuous limit. At `theta = epsilon` the hybrid runs from
-`gv[90 - epsilon]` at `phi = 0` to `gv[90 + epsilon]` at `phi = 180`, and
-both converge to `gv[90]` as `epsilon -> 0`. The azimuthal variation seen
-when evaluating exactly at the pole is an artifact of the transition
-weights, not signal. The writer verifies this by checking that the
-pre-collapse spread of the pole row is within
-`POLE_SPREAD_TOLERANCE_DB`; a larger spread indicates a problem upstream
-and raises.
+`gv[90]` is the value the method reproduces exactly at both of its anchor
+meridians: at `psi = 0` the hybrid returns `gv_front(0) = gv[90]` and at
+`psi = 180` it returns `gv_back(0) = gv[90]`. It is also the vertical
+view's own measurement of that direction, so it is a datum rather than a
+blend.
+
+**The pole discontinuity is real and is not removed by this choice.** The
+hybrid's limit as `theta -> 0` at an intermediate azimuth is
+`gv[90] * [ gh(phi)/gh0 - W(psi) * gh(180)/gh0 + W(psi) ]`, which depends
+on `phi`. Worked example: with `gv` flat near the pole, `gh0 = 1`,
+`gh(90) = 0.01` and `gh(180) = 0.5`, the row at `theta = 1` reads `0.26`
+at `phi = 90` while the pole row is forced to `1.0`. The cause is that
+the rotation term of Section 2.3 applies the horizontal pattern's
+azimuthal shape at every elevation, including where azimuth has no
+meaning. That is a property of the method, not of this implementation,
+and smoothing it away would require inventing mathematics the patent does
+not contain.
+
+The subsystem therefore reports the jump as a diagnostic,
+`poleDiscontinuityDb` — the largest dB difference between each forced pole
+row and its adjacent row — rather than hiding it. `revolution` is
+unaffected: its rows vary only with `theta`, so its pole rows are
+continuous with their neighbours by construction.
 
 ### D7. The additive form is the implementation; Equation 11 is a test
 
@@ -195,6 +209,20 @@ from the vertical view's plane (XZ -> 0 degrees, YZ -> 90 degrees) and
 uses the azimuth relative to it, `psi = (phi - phi0) mod 360`, for the
 transition weight and for the back-meridian reference. `revolution` is
 unaffected, being azimuth-independent by construction.
+
+### D10. Negative hybrid values are floored and counted
+
+`G_new = G_R + delta` is not sign-constrained: where the horizontal pattern
+has a null at some azimuth while `gh(180)` is large and `W` is near 1, the
+term `gv_front * (gh(phi) - W * gh(180)) / gh0` can drive the sum below
+zero, which is not a physical gain. `theory.md` does not address this.
+
+Such values are floored to `LINEAR_GAIN_FLOOR` and their count is returned
+as the diagnostic `negativeGainCount`. Flooring rather than clamping to a
+neighbouring value keeps the result honest — the direction is reported as
+sitting below the floor of the scale, which is what the method actually
+concluded — and the count makes it visible instead of being silently
+absorbed by `linear_to_db`, which would floor it anyway with no trace.
 
 ## 3. Module layout
 
@@ -308,7 +336,9 @@ G_new  = G_R + delta
 ```
 
 `W` defaults to `W_cubic` (`theory.md` Section 2.6). Pole rows are
-overwritten per D6. Emits `symmetryAssumption: "none"`.
+overwritten per D6 and negative values floored per D10. Emits
+`symmetryAssumption: "none"` plus the diagnostics `poleDiscontinuityDb`
+and `negativeGainCount`.
 
 The boundary anchors are exact when `gh0 = gh[phi0]`: at `psi = 0` the
 result is `gv_front(theta)`, and at `psi = 180` it is `gv_back(theta)`,
@@ -392,7 +422,7 @@ reasoning behind its value.
 | `PEAK_NEIGHBOURHOOD_DEG` | `view_gate` | window for the isolated-peak test |
 | `MAX_PEAK_EXCESS_DB` | `view_gate` | how far a peak may exceed its neighbourhood |
 | `MIN_DYNAMIC_RANGE_DB` | `view_gate` | below this a view is degenerate |
-| `GH_BORESIGHT_FLOOR` | `patent` | below this, normalize by `gh.max()` instead |
+| `GH_BORESIGHT_FLOOR` | `patent` | below this fraction of `gh.max()`, normalize by `gh.max()` instead |
 | `POLE_SPREAD_TOLERANCE_DB` | `pattern3d_writer` | pole-row constancy tolerance |
 | `MAX_EXPRESSION_CHARS` | `analytic` | expression length bound |
 | `MAX_AST_DEPTH` | `analytic` | AST depth bound |
@@ -451,6 +481,11 @@ that carry the most weight:
 - **Analytic allow-list.** `__import__`, attribute access, lambdas,
   comprehensions, the walrus operator and subscripting must all raise
   rather than evaluate.
+- **Pole behaviour.** The patent kernel's pole rows equal `gv[90]` and
+  `gv[270]`, and `poleDiscontinuityDb` reports a non-zero jump for a
+  horizontal pattern with a null away from the anchor meridians — the test
+  that pins D6's corrected rationale, so nobody later "fixes" the
+  discontinuity by smoothing it away.
 - **Revolution.** A synthetic half-wave dipole `gv` produces a toroid
   with constant pole rows; the front/back discrepancy diagnostic reads 0
   for a symmetric input and the injected value when asymmetry is
