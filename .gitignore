@@ -75,6 +75,8 @@ coverage/
 # globally.
 output/
 **/output/
+# Generated reconstruction JSON results
+python/reconstruction-service/output/json/
 *.npy
 
 # --- Session storage (RNF-07) ---
