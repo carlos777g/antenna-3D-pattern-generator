@@ -4,13 +4,11 @@ Additive to the root [CLAUDE.md](../../CLAUDE.md); must not contradict
 it. Read [README.md](./README.md) for the render pipeline before
 changing anything in `src/core`.
 
-## Language and types
+## Types
 
 TypeScript with `"strict": true`. No new `.js` or `.jsx` files, and no
 `any` used to escape a contract type — the point of `packages/schema` is
 that the compiler catches drift from `docs/data-schema.md`.
-
-All comments and identifiers in English, including scratch code.
 
 ## Module boundaries
 
