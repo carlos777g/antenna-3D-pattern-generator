@@ -19,20 +19,22 @@ de las etiquetas radiales de dB del gráfico (por ejemplo, -30, -22.5, -15, -7.5
 """
 import numpy as np
 
-# Ring spacings below this are not physically plausible on these plots and
-# invite locking onto anti-aliasing noise near the center.
+# Las separaciones de anillos inferiores a este valor no son físicamente
+# plausibles en estos gráficos y pueden hacer que se capture ruido de
+# anti-aliasing cerca del centro.
 MIN_RING_PERIOD_PX = 6.0
 
-# Sub-pixel search step: ring spacing is rarely an exact integer once a
-# datasheet has been rasterized and rescaled.
+# Paso de búsqueda subpíxel: la separación de anillos rara vez es un entero
+# exacto después de rasterizar y redimensionar una hoja de datos.
 PERIOD_STEP_PX = 0.5
 
-# Mean comb density below this means no ring structure was found at all.
+# Una densidad media del peine inferior a este valor significa que no se encontró
+# ninguna estructura de anillos.
 MIN_COMB_SCORE = 0.05
 
-# Radial slack when sampling a ring: a 1-px anti-aliased circle drawn at
-# radius r leaves lit pixels at r-1 and r+1 too, and exact-integer sampling
-# misses most of them.
+# Holgura radial al muestrear un anillo: un círculo de 1 px con anti-aliasing
+# dibujado en el radio r también deja píxeles iluminados en r-1 y r+1, y el
+# muestreo con enteros exactos no detecta la mayoría.
 RADIAL_TOLERANCE_PX = 1
 
 ANGLE_STEP_DEG = 0.5
@@ -46,12 +48,13 @@ def measure_ring_density(
     angle_step_deg: float = ANGLE_STEP_DEG,
 ) -> float:
     """
-    Sample points around a circle of the given radius and return the fraction
-    that land on a ring pixel.
+    Muestrea puntos alrededor de un círculo con el radio indicado y devuelve la
+    fracción que cae sobre un píxel del anillo.
 
-    An angle counts as a hit if any pixel within radial_tolerance of the
-    circle is lit, which is what makes thin anti-aliased graticules measurable.
-    Points falling outside the image are excluded from the denominator.
+    Un ángulo cuenta como acierto si algún píxel dentro de radial_tolerance del
+    círculo está iluminado, lo que permite medir cuadrículas finas con
+    anti-aliasing. Los puntos que quedan fuera de la imagen se excluyen del
+    denominador.
     """
     if radius <= 0:
         return 0.0
@@ -84,9 +87,9 @@ def measure_ring_density(
 
 def max_fitting_radius(shape: tuple, center: tuple) -> int:
     """
-    Largest radius fully contained in the image from this center. Beyond it,
-    density measurements are taken over a truncated circle and stop being
-    comparable between radii.
+    Radio máximo completamente contenido en la imagen desde este centro. Más
+    allá de él, las mediciones de densidad se realizan sobre un círculo truncado
+    y dejan de ser comparables entre radios.
     """
     height, width = shape[:2]
     cx, cy = center
@@ -102,11 +105,11 @@ def detect_ring_period(
     period_step_px: float = PERIOD_STEP_PX,
 ) -> tuple[float, float] | None:
     """
-    Find the ring spacing whose comb of ring_count multiples best matches the
-    ring mask.
+    Encuentra la separación de anillos cuyo peine de múltiplos de ring_count
+    coincide mejor con la máscara de anillos.
 
-    Returns (period_px, score) where score is the mean density across the comb,
-    or None if no candidate spacing fits inside max_search_radius.
+    Devuelve (period_px, score), donde score es la densidad media del peine, o
+    None si ninguna separación candidata cabe dentro de max_search_radius.
     """
     if ring_count < 1:
         raise ValueError(f"ring_count must be >= 1, got {ring_count}")
@@ -140,9 +143,9 @@ def detect_outer_ring(
     min_comb_score: float = MIN_COMB_SCORE,
 ) -> float | None:
     """
-    Find the outermost graticule ring radius.
+    Encuentra el radio del anillo de cuadrícula más externo.
 
-    Parameters
+    Parámetros
     ----------
     ring_mask          : H x W uint8, 255 = ring pixel, 0 = background
     center             : (cx, cy) in pixel coordinates
@@ -154,7 +157,7 @@ def detect_outer_ring(
                          over-tight one, which used to hide the real ring.
     min_comb_score     : minimum mean ring density to accept a fit
 
-    Returns
+    Devuelve
     -------
     outer_radius_px : float, or None if no ring structure was found
     """

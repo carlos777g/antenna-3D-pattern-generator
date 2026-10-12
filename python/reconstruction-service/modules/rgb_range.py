@@ -10,16 +10,16 @@ def apply_rgb_range(img_rgb: np.ndarray, rgb_range: dict) -> np.ndarray:
     dentro de los límites inclusivos por canal de rgb_range.
 
     Convención de máscaras del módulo: 255 = píxel coincidente (feature),
-    0 = background. Todas las máscaras producidas por este servicio la siguen.
+    0 = fondo. Todas las máscaras producidas por este servicio la siguen.
 
-    Parameters
+    Parámetros
     ----------
-    img_rgb   : H x W x 3 numpy array in RGB order
-    rgb_range : dict with keys r_min, r_max, g_min, g_max, b_min, b_max
+    img_rgb   : array numpy H x W x 3 en orden RGB
+    rgb_range : dict con las claves r_min, r_max, g_min, g_max, b_min, b_max
 
-    Returns
+    Devuelve
     -------
-    mask : np.ndarray (H x W, uint8), 255 = matched, 0 = background
+    mask : np.ndarray (H x W, uint8), 255 = coincidente, 0 = fondo
     """
     missing = [key for key in RGB_RANGE_KEYS if key not in rgb_range]
     if missing:

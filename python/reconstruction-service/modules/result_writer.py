@@ -2,8 +2,8 @@
 import json
 from pathlib import Path
 
-# The pattern array is fixed at 1-degree resolution covering 0..359,
-# per docs/data-schema.md.
+# El array pattern tiene una resolución fija de 1 grado y cubre 0..359,
+# según docs/data-schema.md.
 EXPECTED_SAMPLE_COUNT = 360
 
 VALID_PLANES = frozenset({"XY", "XZ", "YZ"})
@@ -26,8 +26,8 @@ def build_pattern_payload(
 
     reconstructionMethod es null deliberadamente. La extracción no elige un
     método de reconstrucción; la capa API lo establece cuando se ejecuta una.
-    computed values are null for the same reason - they are produced by the
-    reconstruction step, not by image extraction.
+    Los valores computed son null por la misma razón: los produce el paso de
+    reconstrucción, no la extracción de imágenes.
     """
     if plane not in VALID_PLANES:
         raise ValueError(f"plane must be one of {sorted(VALID_PLANES)}, got '{plane}'")
@@ -78,8 +78,8 @@ def write_pattern_json(
     polarization: str | None = None,
 ) -> str:
     """
-    Write the extracted pattern as a unified-contract JSON document.
-    Returns the path written.
+    Escribe el patrón extraído como un documento JSON del contrato unificado.
+    Devuelve la ruta escrita.
     """
     payload = build_pattern_payload(
         provider=provider,
@@ -112,12 +112,13 @@ def write_extraction_debug_json(
     warnings: list[str],
 ) -> str:
     """
-    Write the pixel-space calibration artifacts that have no place in the
-    unified contract but are needed to tune a manufacturer's config.
+    Escribe los artefactos de calibración del espacio de píxeles que no forman
+    parte del contrato unificado, pero son necesarios para ajustar la
+    configuración de un fabricante.
 
-    Kept snake_case on purpose: this is an internal debug artifact, not part
-    of the data contract, and treating it as such keeps the camelCase rule
-    meaningful where it matters.
+    Se mantienen en snake_case intencionadamente: es un artefacto interno de
+    depuración, no parte del contrato de datos, y tratarlo así mantiene
+    significativa la regla camelCase donde corresponde.
     """
     payload = {
         "source_image": source_image,

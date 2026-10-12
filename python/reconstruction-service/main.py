@@ -18,7 +18,7 @@ from modules.result_writer import VALID_PLANES
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Extract 2D polar radiation patterns from datasheet images.",
+        description="Extrae patrones de radiación polares 2D de imágenes de hojas de datos.",
     )
     parser.add_argument(
         "--image",
@@ -37,7 +37,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output-dir",
         default=str(DEFAULT_OUTPUT_DIR),
-        help="Directory to write results into (default: %(default)s).",
+        help="Directorio donde escribir los resultados (por defecto: %(default)s).",
     )
     parser.add_argument(
         "--debug",

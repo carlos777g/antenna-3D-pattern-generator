@@ -12,7 +12,7 @@ def extract_ring_mask(img_rgb: np.ndarray, circle_color_range: dict) -> np.ndarr
     Devuelve
     -------
     ring_mask : np.ndarray (H x W, uint8)
-        255 = ring-colored pixel
-        0   = everything else
+        255 = píxel del color del anillo
+        0   = todo lo demás
     """
     return apply_rgb_range(img_rgb, circle_color_range)

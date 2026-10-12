@@ -27,36 +27,37 @@ def sample_polar(
     ray_search_margin_px: int = 10,
 ) -> list[dict]:
     """
-    For each angle, cast a ray from center outward and find the outermost
-    pattern pixel. Map its distance to a dB value using the radial calibration.
+    Para cada ángulo, lanza un rayo desde center hacia afuera y encuentra el
+    píxel más externo del patrón. Mapea su distancia a un valor de dB mediante la
+    calibración radial.
 
-    Calibration is interpolated in radius between anchors read off the
-    datasheet plot. `db_scale` is either:
-    - simple: {"center_db": ..., "outer_db": ...} - a single linear span from
-      the plot center to the outermost graticule ring detected by
-      modules/outer_ring_detector.py.
-    - piecewise: {"anchors": [(ring, db), ...], "ring_divisions": N} - for
-      datasheets whose printed dB labels are not evenly spaced per ring. See
-      _resolve_db_anchors.
+    La calibración se interpola radialmente entre anchors leídos del gráfico de
+    la hoja de datos. `db_scale` puede ser:
+    - simple: {"center_db": ..., "outer_db": ...}, un único tramo lineal desde
+      el centro del gráfico hasta el anillo de cuadrícula más externo detectado
+      por modules/outer_ring_detector.py.
+    - piecewise: {"anchors": [(ring, db), ...], "ring_divisions": N}, para hojas
+      cuyos valores impresos de dB no están distribuidos uniformemente por anillo.
+      Consulta _resolve_db_anchors.
 
-    Parameters
+    Parámetros
     ----------
-    mask              : binary mask, 255 = pattern pixel, 0 = background
-    center            : (cx, cy) in pixel coordinates
-    outer_radius_px   : radius in pixels of the outermost graticule ring,
-                        as detected by modules/outer_ring_detector.py -
-                        never recomputed from the pattern mask here
-    db_scale          : radial dB calibration, see above
-    angle_offset_deg  : rotation offset so that 0 deg points to the correct
-                        direction in the image (0 = right / East by default)
-    angle_step_deg    : angular resolution of the output (default 1 deg)
-    ray_search_margin_px: extra pixels beyond the outermost ring radius to
-                          search, to avoid clipping a trace that overshoots it
+    mask              : máscara binaria, 255 = píxel del patrón, 0 = fondo
+    center            : (cx, cy) en coordenadas de píxel
+    outer_radius_px   : radio en píxeles del anillo de cuadrícula más externo,
+                        detectado por modules/outer_ring_detector.py; aquí nunca
+                        se vuelve a calcular a partir de la máscara del patrón
+    db_scale          : calibración radial de dB, consulta la descripción anterior
+    angle_offset_deg  : desplazamiento de rotación para que 0 grados apunte a la
+                        dirección correcta de la imagen (derecha / Este por defecto)
+    angle_step_deg    : resolución angular de la salida (1 grado por defecto)
+    ray_search_margin_px: píxeles adicionales más allá del radio del anillo
+                          exterior para evitar recortar un trazado que lo supere
 
-    Returns
+    Devuelve
     -------
-    List of dicts: [{"angle_deg": float, "magnitude_db": float | None}, ...]
-    None magnitude means no pattern pixel was found along that ray.
+    Lista de dicts: [{"angle_deg": float, "magnitude_db": float | None}, ...]
+    Una magnitud None significa que no se encontró ningún píxel del patrón en ese rayo.
     """
     if center is None:
         raise ValueError("center is required; caller must handle a failed detection")
@@ -68,20 +69,21 @@ def sample_polar(
     cx, cy = center
     height, width = mask.shape
 
-    # Search a little past the calibration ring, but never past the image edge
-    # in the direction of travel; _sample_ray stops at the border anyway.
+    # Busca un poco más allá del anillo de calibración, pero nunca más allá del
+    # borde de la imagen en la dirección del recorrido; _sample_ray se detiene
+    # en el borde de todos modos.
     max_search_radius = int(round(outer_radius_px)) + ray_search_margin_px
     diagonal = int(np.ceil(np.hypot(height, width)))
     max_search_radius = min(max_search_radius, diagonal)
 
     results = []
     for angle_deg in np.arange(0, 360, angle_step_deg):
-        # angle_offset rotates the coordinate system so that the caller's
-        # 0 deg maps to the correct image direction
+        # angle_offset rota el sistema de coordenadas para que los 0 grados del
+        # llamador se asignen a la dirección correcta de la imagen.
         effective_angle_rad = np.deg2rad(angle_deg + angle_offset_deg)
 
         dx = np.cos(effective_angle_rad)
-        dy = -np.sin(effective_angle_rad)  # y-axis is inverted in image coordinates
+        dy = -np.sin(effective_angle_rad)  # el eje y está invertido en la imagen
 
         magnitude_db = _sample_ray(
             mask, cx, cy, dx, dy,
@@ -99,9 +101,10 @@ def sample_polar(
 
 def _hits_pattern(mask: np.ndarray, px: int, py: int, neighbourhood_px: int) -> bool:
     """
-    True if (px, py) or any pixel within neighbourhood_px on the axes is a
-    pattern pixel. Only the 4-neighbourhood is checked: a diagonal-only match
-    is more likely to be a neighbouring stroke than this ray's trace.
+    True si (px, py), o algún píxel dentro de neighbourhood_px sobre los ejes,
+    es un píxel del patrón. Solo se comprueba la vecindad de 4 direcciones: una
+    coincidencia únicamente diagonal tiene más probabilidades de ser un trazo
+    vecino que el trazado de este rayo.
     """
     height, width = mask.shape
     for offset_x, offset_y in _neighbourhood_offsets(neighbourhood_px):
@@ -122,19 +125,19 @@ def _neighbourhood_offsets(neighbourhood_px: int) -> list[tuple[int, int]]:
 
 def _resolve_db_anchors(db_scale: dict, outer_radius_px: float) -> tuple:
     """
-    Build the (radius_px, magnitude_db) calibration points used for
-    np.interp, sorted by ascending radius.
+    Construye los puntos de calibración (radius_px, magnitude_db) usados por
+    np.interp, ordenados por radio ascendente.
 
-    Two config shapes are supported:
-    - simple: {"center_db": ..., "outer_db": ...} - one span from the plot
-      center (radius 0) to the outer ring (outer_radius_px).
-    - piecewise: {"anchors": [(ring, db), ...], "ring_divisions": N} - for a
-      datasheet whose graticule rings are evenly spaced in pixels but whose
-      printed dB labels are not evenly spaced per ring. `ring` counts rings
-      inward from the outer ring (ring 0 = outer_radius_px); `ring_divisions`
-      is the total number of equal pixel divisions from the outer ring to the
-      plot center (which need not itself be a labeled anchor). The radius for
-      a given ring is outer_radius_px * (ring_divisions - ring) / ring_divisions.
+    Se admiten dos formas de configuración:
+    - simple: {"center_db": ..., "outer_db": ...}, un tramo desde el centro del
+      gráfico (radio 0) hasta el anillo exterior (outer_radius_px).
+    - piecewise: {"anchors": [(ring, db), ...], "ring_divisions": N}, para una
+      hoja cuyos anillos están espaciados uniformemente en píxeles, pero cuyas
+      etiquetas impresas de dB no lo están por anillo. `ring` cuenta hacia dentro
+      desde el anillo exterior (ring 0 = outer_radius_px); `ring_divisions` es el
+      número total de divisiones de píxel iguales desde el anillo exterior hasta
+      el centro del gráfico. El radio de un anillo es
+      outer_radius_px * (ring_divisions - ring) / ring_divisions.
     """
     if "anchors" in db_scale:
         ring_divisions = db_scale["ring_divisions"]
@@ -163,10 +166,10 @@ def _sample_ray(
     neighbourhood_px: int = NEIGHBOURHOOD_PX,
 ) -> Optional[float]:
     """
-    Walk outward along a ray and find the outermost pattern pixel.
-    Map that pixel's distance to a dB value by radial interpolation between
-    the calibration anchors. Returns None if no pattern pixel is found along
-    the ray.
+    Recorre un rayo hacia fuera y encuentra el píxel más externo del patrón.
+    Mapea la distancia de ese píxel a un valor de dB mediante interpolación radial
+    entre los anchors de calibración. Devuelve None si no encuentra ningún píxel
+    del patrón en el rayo.
     """
     height, width = mask.shape
     outermost_distance = None
@@ -186,9 +189,9 @@ def _sample_ray(
     if outermost_distance is None:
         return None
 
-    # np.interp clamps outside the anchor range, so a trace overshooting the
-    # outermost or innermost anchor saturates at that anchor's dB instead of
-    # extrapolating past the scale.
+    # np.interp limita los valores fuera del rango de anchors, por lo que un
+    # trazado que supera el anchor exterior o interior se satura en el dB de ese
+    # anchor en lugar de extrapolar más allá de la escala.
     magnitude_db = float(np.interp(outermost_distance, radii_anchors, db_anchors))
 
     return round(magnitude_db, 2)
@@ -196,16 +199,17 @@ def _sample_ray(
 
 def fill_angular_gaps(samples: list[dict], max_gap_deg: float = 5.0) -> list[dict]:
     """
-    Interpolate short runs of missing magnitudes.
+    Interpola secuencias cortas de magnitudes ausentes.
 
-    Anti-aliasing and thin plot strokes leave isolated angles where no pattern
-    pixel lands on the integer ray. A run of consecutive None values is filled
-    by linear interpolation between its two valid neighbours when the run spans
-    at most max_gap_deg; longer runs are left as None, since those indicate a
-    genuine extraction failure rather than a sampling artifact.
+    El anti-aliasing y los trazos finos del gráfico dejan ángulos aislados donde
+    ningún píxel del patrón cae sobre el rayo entero. Una secuencia de valores
+    None consecutivos se rellena mediante interpolación lineal entre sus dos
+    vecinos válidos cuando abarca como máximo max_gap_deg; las secuencias más
+    largas se dejan como None, ya que indican un fallo real de extracción y no un
+    artefacto de muestreo.
 
-    Wraps around 359 -> 0, because the pattern is angularly periodic.
-    Returns a new list; the input is not modified.
+    Envuelve de 359 a 0 porque el patrón es periódico angularmente. Devuelve una
+    lista nueva; la entrada no se modifica.
     """
     filled = [dict(sample) for sample in samples]
     count = len(filled)
@@ -221,7 +225,7 @@ def fill_angular_gaps(samples: list[dict], max_gap_deg: float = 5.0) -> list[dic
     for position, start_valid in enumerate(valid_indices):
         end_valid = valid_indices[(position + 1) % len(valid_indices)]
 
-        # Number of missing samples between these two valid neighbours
+        # Número de muestras ausentes entre estos dos vecinos válidos
         gap_length = (end_valid - start_valid - 1) % count
         if gap_length == 0 or gap_length * step_deg > max_gap_deg:
             continue
@@ -241,9 +245,9 @@ def fill_angular_gaps(samples: list[dict], max_gap_deg: float = 5.0) -> list[dic
 
 def db_scale_bounds(db_scale: dict) -> tuple[float, float]:
     """
-    (min_db, max_db) spanned by a db_scale config, regardless of whether it is
-    the simple center/outer shape or the piecewise anchors shape. Used to
-    sanity-check that extracted magnitudes stay within the declared scale.
+    (min_db, max_db) cubiertos por una configuración db_scale, tanto si usa la
+    forma simple center/outer como la forma piecewise de anchors. Se utiliza para
+    comprobar que las magnitudes extraídas permanecen dentro de la escala declarada.
     """
     if "anchors" in db_scale:
         dbs = [db for _, db in db_scale["anchors"]]
@@ -253,9 +257,9 @@ def db_scale_bounds(db_scale: dict) -> tuple[float, float]:
 
 def coverage_ratio(samples: list[dict]) -> float:
     """
-    Fraction of samples that carry a magnitude, in [0.0, 1.0].
-    A low value means the pattern trace was not detected across most angles,
-    which usually means this manufacturer's rgb_range needs retuning.
+    Fracción de muestras que contienen una magnitud, en [0.0, 1.0]. Un valor bajo
+    significa que el trazado del patrón no se detectó en la mayoría de los ángulos,
+    lo que normalmente indica que hay que reajustar el rgb_range de este fabricante.
     """
     if not samples:
         return 0.0

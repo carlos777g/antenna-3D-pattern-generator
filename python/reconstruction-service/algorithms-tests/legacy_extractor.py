@@ -1,19 +1,20 @@
 # legacy_extractor.py
 """
-Superseded reference code. NOT part of the pipeline.
+Código de referencia obsoleto. NO forma parte del pipeline.
 
-This is the original single-file prototype that the modules/ package replaced.
-It is kept only to document the first working RGB-threshold approach; nothing
-in the service imports it, and it is not covered by tests.
+Este es el prototipo original de un solo archivo que sustituyó el paquete
+modules/. Se conserva únicamente para documentar el primer enfoque funcional de
+umbral RGB; ningún componente del servicio lo importa y no está cubierto por
+pruebas.
 
-Note the polarity: this script writes 0 (black) for pattern pixels and 255
-(white) for background - the OLD convention. The pipeline now uses the
-opposite everywhere (255 = pattern, 0 = background, see modules/rgb_range.py).
-Do not copy the thresholding from here into new code; call
-modules.rgb_range.apply_rgb_range instead.
+Ten en cuenta la polaridad: este script escribe 0 (negro) para los píxeles del
+patrón y 255 (blanco) para el fondo; es la convención ANTIGUA. El pipeline ahora
+usa la opuesta en todas partes (255 = patrón, 0 = fondo; consulta
+modules/rgb_range.py). No copies el umbralado de aquí al código nuevo; llama a
+modules.rgb_range.apply_rgb_range en su lugar.
 
-The per-manufacturer RGB ranges that used to be hardcoded in this file now
-live in config/manufacturer_config.py.
+Los rangos RGB específicos de cada fabricante que antes estaban codificados en
+este archivo ahora se encuentran en config/manufacturer_config.py.
 """
 import argparse
 import os
@@ -22,7 +23,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-# Permissive default range: matches every pixel. Override per image.
+# Rango predeterminado permisivo: coincide con todos los píxeles. Sobrescribir
+# para cada imagen.
 DEFAULT_RGB_RANGE = {
     "r_min": 0, "r_max": 255,
     "g_min": 0, "g_max": 255,
@@ -38,27 +40,27 @@ def extract_pattern_simple(
     b_min: int = 0, b_max: int = 255,
 ) -> np.ndarray | None:
     """
-    Extract a pattern trace using plain per-channel RGB interval thresholds.
+    Extrae un trazado de patrón usando umbrales de intervalo RGB simples por canal.
 
-    Writes a binary image where:
-      - 0   (black) = pixels inside the given RGB ranges (the pattern)
-      - 255 (white) = pixels outside them (the background)
+    Escribe una imagen binaria donde:
+      - 0   (negro) = píxeles dentro de los rangos RGB indicados (el patrón)
+      - 255 (blanco) = píxeles fuera de ellos (el fondo)
 
-    Returns the mask, or None if the image could not be loaded.
+    Devuelve la máscara, o None si no se pudo cargar la imagen.
     """
     img = cv2.imread(image_path)
     if img is None:
         print(f"Error: could not load {image_path}")
         return None
 
-    # OpenCV reads BGR by default
+    # OpenCV lee BGR de forma predeterminada
     img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
     r = img_rgb[:, :, 0]
     g = img_rgb[:, :, 1]
     b = img_rgb[:, :, 2]
 
-    # Start fully white (background)
+    # Comenzar completamente en blanco (fondo)
     mask = np.ones(r.shape, dtype=np.uint8) * 255
 
     matched = (
@@ -67,7 +69,7 @@ def extract_pattern_simple(
         (b >= b_min) & (b <= b_max)
     )
 
-    mask[matched] = 0  # black where the pattern is
+    mask[matched] = 0  # negro donde está el patrón
 
     cv2.imwrite(output_path, mask)
 
@@ -84,12 +86,12 @@ def extract_pattern_simple(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Legacy RGB-threshold pattern extractor (reference only).",
+        description="Extractor de patrón RGB obsoleto (solo de referencia).",
     )
-    parser.add_argument("image", help="Path to the input image.")
+    parser.add_argument("image", help="Ruta de la imagen de entrada.")
     parser.add_argument(
         "-o", "--output",
-        help="Output path (default: <stem>_mask.png next to the input).",
+        help="Ruta de salida (por defecto: <stem>_mask.png junto a la entrada).",
     )
     for channel in ("r", "g", "b"):
         parser.add_argument(f"--{channel}-min", type=int, default=0)

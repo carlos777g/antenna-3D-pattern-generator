@@ -29,18 +29,18 @@ MANUFACTURER_CONFIGS = {
             "g_min": 0,  "g_max": 255,
             "b_min": 0,  "b_max": 255,
         },
-        "angle_offset_deg": 0,      # degrees: where 0 deg is in the image (clockwise from top)
-        # Piecewise db_scale: the plot's dotted graticule rings are evenly
-        # spaced in pixels (7 rings from the outer boundary to the center,
-        # confirmed visually against datasheets/taoglas-1.png - the graticule
-        # color is too close to the label text color for per-ring pixel
-        # detection, so ring_divisions is an even split of outer_radius_px,
-        # not individually detected), but the printed dB labels on those
-        # rings are NOT evenly spaced: 5 / -2.5 / -10 / -15 / -20 / -25 / -30,
-        # center -35. That is 7.5 dB/ring for the outer two rings and
-        # 5 dB/ring for the rest. `anchors` lists (ring, db) pairs actually
-        # read off the plot; `ring` counts rings inward from the outer ring
-        # (ring 0). See modules/polar_sampler._resolve_db_anchors.
+        "angle_offset_deg": 0,      # grados: dónde está 0 grados en la imagen (sentido horario desde arriba)
+        # db_scale piecewise: los anillos punteados de la cuadrícula están
+        # espaciados uniformemente en píxeles (7 anillos desde el borde exterior
+        # hasta el centro, confirmado visualmente en datasheets/taoglas-1.png;
+        # el color de la cuadrícula es demasiado parecido al del texto de las
+        # etiquetas para detectar cada anillo por píxel, por lo que
+        # ring_divisions divide uniformemente outer_radius_px y no se detecta
+        # cada anillo individualmente). Sin embargo, las etiquetas de dB impresas
+        # no están espaciadas uniformemente: 5 / -2.5 / -10 / -15 / -20 / -25 /
+        # -30, con centro -35. `anchors` enumera los pares (ring, db) leídos del
+        # gráfico; `ring` cuenta hacia dentro desde el anillo exterior (ring 0).
+        # Consulta modules/polar_sampler._resolve_db_anchors.
         "db_scale": {
             "anchors": [
                 (0, 5),
@@ -49,24 +49,25 @@ MANUFACTURER_CONFIGS = {
             ],
             "ring_divisions": 7,
         },
-        "circle_color_range": {      # color of concentric rings in this manufacturer's images
+        "circle_color_range": {      # color de los anillos concéntricos en las imágenes de este fabricante
             "r_min": 0, "r_max": 80,
             "g_min": 0, "g_max": 80,
             "b_min": 0, "b_max": 80,
         },
         # ring_count: labels -25 / -10 / 5 at 10 dB per ring, center -35
-        "ring_count": 4,
+        "ring_count": 7,
         "max_ring_radius_px": None,
         "center_method": "largest_cluster",
         "hough_min_radius": 20, "hough_max_radius": 110,
     },
     "rf_elements": {
-        # The trace is red, (237, 28, 36) at its core. Leaving g and b
-        # unbounded also matched (237, 237, 238), a near-white anti-aliasing
-        # colour scattered across the whole figure, which gave every ray a
-        # spurious far hit: coverage read 100% while a polar re-plot of the
-        # result was a starburst of radial spikes. Bounding g and b to the
-        # red's actual range is what makes the mask mean "the trace".
+        # El trazado es rojo, (237, 28, 36) en su núcleo. Dejar g y b sin
+        # límites también coincidía con (237, 237, 238), un color de
+        # anti-aliasing casi blanco repartido por toda la figura, lo que daba a
+        # cada rayo un acierto lejano espurio: la cobertura era 100%, mientras
+        # que el trazado polar resultante mostraba un estallido de picos radiales.
+        # Limitar g y b al rango real del rojo hace que la máscara represente
+        # «el trazado».
         "rgb_range": {
             "r_min": 200, "r_max": 255,
             "g_min": 0,   "g_max": 150,
@@ -89,9 +90,9 @@ MANUFACTURER_CONFIGS = {
         "hough_min_radius": 20, "hough_max_radius": 110,
     },
     "molex": {
-        # Exact-match bounds (r 74..74, b 187..187) caught only the core of the
-        # blue stroke and none of its anti-aliased skirt; widened to the
-        # measured spread of the trace's blues.
+        # Los límites de coincidencia exacta (r 74..74, b 187..187) capturaban
+        # solo el núcleo del trazo azul y nada de su borde con anti-aliasing; se
+        # ampliaron a la dispersión medida de los azules del trazado.
         "rgb_range": {
             "r_min": 60,  "r_max": 160,
             "g_min": 110, "g_max": 200,
@@ -102,8 +103,9 @@ MANUFACTURER_CONFIGS = {
             "center_db": -25,
             "outer_db": 5,
         },
-        # The 160-170 window matched only 381 pixels of this plot's graticule.
-        # 150-200 recovers it, and yields the visually correct plot center.
+        # El intervalo 160-170 coincidía solo con 381 píxeles de la cuadrícula
+        # de este gráfico. 150-200 la recupera y produce el centro visualmente
+        # correcto.
         "circle_color_range": {
             "r_min": 150, "r_max": 200,
             "g_min": 150, "g_max": 200,
@@ -116,13 +118,15 @@ MANUFACTURER_CONFIGS = {
         "hough_min_radius": 20, "hough_max_radius": 110,
     },
     "alpha_wireless": {
-        # KNOWN LIMITATION: this plot is greyscale and its graticule is drawn as
-        # black dashed lines, i.e. in the same colour family as the trace, so no
-        # rgb_range can separate the two. Widening this window raises the
-        # coverage number but the extra rays land on the graticule, not the
-        # trace - a re-plot of the result shows radial spikes. The window is
-        # therefore kept tight, and the honest coverage is ~82%. Separating
-        # trace from graticule here needs a geometric filter, not a colour one.
+        # LIMITACIÓN CONOCIDA: este gráfico está en escala de grises y su
+        # cuadrícula se dibuja con líneas discontinuas negras, es decir, dentro
+        # de la misma familia de colores que el trazado, por lo que ningún
+        # rgb_range puede separar ambos. Ampliar este intervalo aumenta la
+        # cobertura, pero los rayos adicionales caen en la cuadrícula y no en el
+        # trazado; al volver a graficar el resultado aparecen picos radiales. Por
+        # eso el intervalo se mantiene estrecho y la cobertura realista es ~82%.
+        # Separar el trazado de la cuadrícula requiere un filtro geométrico, no
+        # uno de color.
         "rgb_range": {
             "r_min": 3,  "r_max": 38,
             "g_min": 3,  "g_max": 38,
@@ -187,13 +191,13 @@ _REQUIRED_RGB_KEYS = ("r_min", "r_max", "g_min", "g_max", "b_min", "b_max")
 
 def validate_manufacturer_config(config: dict, name: str = "<config>") -> None:
     """
-    Fail loudly on a malformed manufacturer entry.
+    Falla de forma explícita ante una entrada de fabricante malformada.
 
-    Without this, a typo in center_method silently falls through to the
-    largest_cluster branch in modules/center_detector.py, and a missing
-    db_scale key only surfaces deep inside the polar sampler.
+    Sin esta validación, un error tipográfico en center_method pasaría
+    silenciosamente a la rama largest_cluster de modules/center_detector.py, y
+    una clave db_scale ausente solo aparecería dentro del muestreador polar.
 
-    Raises KeyError for missing keys and ValueError for invalid values.
+    Lanza KeyError para claves ausentes y ValueError para valores no válidos.
     """
     missing = [key for key in REQUIRED_KEYS if key not in config]
     if missing:
@@ -283,8 +287,8 @@ def validate_manufacturer_config(config: dict, name: str = "<config>") -> None:
 
 def get_manufacturer_config(manufacturer: str) -> dict:
     """
-    Retrieve config for a given manufacturer key.
-    Raises KeyError with a clear message if the manufacturer is not registered.
+    Recupera la configuración correspondiente a una clave de fabricante.
+    Lanza KeyError con un mensaje claro si el fabricante no está registrado.
     """
     key = manufacturer.lower().replace("-", "_").replace(" ", "_")
     if key not in MANUFACTURER_CONFIGS:

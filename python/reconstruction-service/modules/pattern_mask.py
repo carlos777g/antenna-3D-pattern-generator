@@ -14,26 +14,26 @@ def extract_pattern_mask(img_rgb: np.ndarray, rgb_range: dict) -> tuple[np.ndarr
     es suficientemente preciso para evitar ruido, pero tan estrecho que el
     anti-aliasing crea discontinuidades.
 
-    Returns
+    Devuelve
     ----------------
     mask : np.ndarray (H x W, uint8)
-        255 = pattern pixel (matched rgb_range)
-        0   = background pixel
+        255 = píxel del patrón (coincide con rgb_range)
+        0   = píxel de fondo
     stats : dict
-        total_pixels, pattern_pixels, pattern_ratio (after closing)
+        total_pixels, pattern_pixels, pattern_ratio (después del cierre)
     ----------------
 
-    Parameters
+    Parámetros
     ----------------
-    img_rgb  : H x W x 3 numpy array in RGB order
-    rgb_range: dict with keys r_min, r_max, g_min, g_max, b_min, b_max
+    img_rgb  : array numpy H x W x 3 en orden RGB
+    rgb_range: dict con las claves r_min, r_max, g_min, g_max, b_min, b_max
     """
     mask = apply_rgb_range(img_rgb, rgb_range)
 
-    # Morphological closing: fills small gaps (internal holes) in the trace
-    # without expanding the outer boundary significantly. Kernel size 3x3
-    # targets gaps 1-2 pixels wide, typical of anti-aliasing in rasterized
-    # plots when the color range is restrictive.
+    # Cierre morfológico: rellena pequeños huecos (agujeros internos) del trazado
+    # sin expandir significativamente el límite exterior. El kernel de tamaño
+    # 3x3 trata huecos de 1-2 píxeles, típicos del anti-aliasing en gráficos
+    # rasterizados cuando el rango de color es restrictivo.
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=2)
 

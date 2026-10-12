@@ -12,11 +12,11 @@ def detect_center(ring_mask: np.ndarray, center_method: str = "largest_cluster",
     Parámetros
     ----------
     ring_mask : np.ndarray (H x W, uint8)
-        Output of ring_mask_extractor. 255 = ring pixel, 0 = background.
+        Salida de ring_mask_extractor. 255 = píxel del anillo, 0 = fondo.
 
     Devuelve
     -------
-    center : tuple (cx, cy) in pixel coordinates, or None if not found.
+    center : tuple (cx, cy) en coordenadas de píxel, o None si no se encuentra.
     """
     blurred = cv2.GaussianBlur(ring_mask, (5, 5), sigmaX=1.5)
 
@@ -27,8 +27,8 @@ def detect_center(ring_mask: np.ndarray, center_method: str = "largest_cluster",
         minDist=20,
         param1=50,
         param2=20,
-        minRadius=hough_min_radius, # 70 gives better results for quectel
-        maxRadius=hough_max_radius,   # 0 = no upper limit, handled by ring_mask content, 90 gives better results for quectel
+        minRadius=hough_min_radius, # 70 da mejores resultados para quectel
+        maxRadius=hough_max_radius,   # 0 = sin límite superior; lo gestiona ring_mask, 90 da mejores resultados para quectel
     )
 
     if circles is None:
@@ -41,8 +41,8 @@ def detect_center(ring_mask: np.ndarray, center_method: str = "largest_cluster",
 
 def _consensus_center(circles: np.ndarray, tolerance: int = 15, method: str = "largest_cluster") -> tuple:
     """
-    Cluster circle centers within tolerance pixels and return the centroid
-    of the largest cluster.
+    Agrupa los centros de los círculos dentro de tolerance píxeles y devuelve el
+    centroide del grupo más grande.
     """
     if method == "median":
         median_cx = float(np.median(circles[:, 0]))
@@ -58,7 +58,7 @@ def _consensus_center(circles: np.ndarray, tolerance: int = 15, method: str = "l
             int(np.mean([p[1] for p in refined])),
         )
 
-    # default: largest_cluster
+    # valor predeterminado: largest_cluster
     clusters = []
     for cx, cy, _ in circles:
         placed = False

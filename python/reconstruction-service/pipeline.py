@@ -38,16 +38,17 @@ SERVICE_ROOT = Path(__file__).resolve().parent
 DEFAULT_DATASHEETS_DIR = SERVICE_ROOT / "datasheets"
 DEFAULT_OUTPUT_DIR = SERVICE_ROOT / "output"
 
-# Below this fraction of the 360 rays carrying a magnitude, the extraction is
-# reported as low quality: the manufacturer's rgb_range likely needs retuning.
+# Por debajo de esta fracción de los 360 rayos con magnitud, la extracción se
+# considera de baja calidad: probablemente haya que reajustar el rgb_range del
+# fabricante.
 MIN_ACCEPTABLE_COVERAGE = 0.90
 
-# Fraction of the image that must match rgb_range for the colour filter to be
-# considered plausible at all.
+# Fracción de la imagen que debe coincidir con rgb_range para considerar
+# plausible el filtro de color.
 MIN_PATTERN_RATIO = 0.001
 
-# Default processing queue: one entry per calibrated datasheet.
-# `plane` is not inferable from pixels, so it is declared here.
+# Cola de procesamiento predeterminada: una entrada por hoja de datos calibrada.
+# `plane` no se puede inferir de los píxeles, por lo que se declara aquí.
 PROCESSING_QUEUE = [
     {"image": "datasheets/taoglas-1.png",        "manufacturer": "taoglas",        "plane": "XZ"},
     {"image": "datasheets/rf-elements-1.png",    "manufacturer": "rf_elements",    "plane": "XZ"},
@@ -58,11 +59,11 @@ PROCESSING_QUEUE = [
 
 
 class ExtractionError(Exception):
-    """Raised when an image cannot be turned into a usable pattern."""
+    """Se lanza cuando una imagen no puede convertirse en un patrón utilizable."""
 
 
 def output_paths(output_dir: Path) -> dict:
-    """Resolve and create every output directory the pipeline writes to."""
+    """Resuelve y crea cada directorio de salida en el que escribe el pipeline."""
     paths = {
         "json": output_dir / "json",
         "images": output_dir / "images",
@@ -84,10 +85,10 @@ def process_single_image(
     debug: bool = False,
 ) -> dict:
     """
-    Run the full extraction pipeline for one datasheet image.
+    Ejecuta el pipeline completo de extracción para una imagen de hoja de datos.
 
-    Returns a summary dict with the written paths, coverage, and warnings.
-    Raises ExtractionError when the pattern cannot be extracted at all.
+    Devuelve un dict de resumen con las rutas escritas, la cobertura y las
+    advertencias. Lanza ExtractionError cuando no se puede extraer el patrón.
     """
     config = get_manufacturer_config(manufacturer)
     image_path = Path(image_path)
@@ -97,11 +98,11 @@ def process_single_image(
     paths = output_paths(Path(output_dir))
     warnings: list[str] = []
 
-    # -- STEP 1: Load --
+    # -- PASO 1: Carga --
     img_rgb = load_image_rgb(str(image_path))
     logger.debug("[1] loaded %s shape=%s dtype=%s", stem, img_rgb.shape, img_rgb.dtype)
 
-    # -- STEP 2: Pattern mask --
+    # -- PASO 2: Máscara del patrón --
     mask, mask_stats = extract_pattern_mask(img_rgb, config["rgb_range"])
     logger.debug(
         "[2] pattern_ratio: %.2f%% (%d/%d px)",
@@ -115,7 +116,7 @@ def process_single_image(
             f"{MIN_PATTERN_RATIO}: rgb_range may be too narrow."
         )
 
-    # -- STEP 3a: Ring mask --
+    # -- PASO 3a: Máscara de anillos --
     ring_mask = extract_ring_mask(img_rgb, config["circle_color_range"])
     ring_pixels = int((ring_mask > 0).sum())
     logger.debug("[3a] ring_mask active pixels: %d", ring_pixels)
@@ -124,7 +125,7 @@ def process_single_image(
     if debug:
         cv2.imwrite(str(paths["debug_ring_mask"] / f"{stem}.png"), ring_mask)
 
-    # -- STEP 3b: Center detection --
+    # -- PASO 3b: Detección del centro --
     center = detect_center(
         ring_mask,
         center_method=config["center_method"],
@@ -141,7 +142,7 @@ def process_single_image(
         overlay = build_annotated_image(mask, center)
         cv2.imwrite(str(paths["debug_center"] / f"{stem}.png"), overlay)
 
-    # -- STEP 3c: Outer ring detection --
+    # -- PASO 3c: Detección del anillo exterior --
     outer_radius_px = detect_outer_ring(
         ring_mask,
         center,
@@ -167,7 +168,7 @@ def process_single_image(
         )
         cv2.imwrite(str(paths["debug_outer_ring"] / f"{stem}.png"), ring_overlay)
 
-    # -- STEP 4: Polar sampling --
+    # -- PASO 4: Muestreo polar --
     samples = sample_polar(
         mask,
         center,
@@ -188,12 +189,12 @@ def process_single_image(
             f"{MIN_ACCEPTABLE_COVERAGE:.0%}: rgb_range may need retuning."
         )
 
-    # -- STEP 5: Visualizer --
+    # -- PASO 5: Visualizador --
     annotated = build_annotated_image(mask, center, outer_radius_px)
     annotated_path = paths["images"] / f"{stem}.png"
     cv2.imwrite(str(annotated_path), annotated)
 
-    # -- STEP 6: Result writer --
+    # -- PASO 6: Escritor de resultados --
     json_path = write_pattern_json(
         paths["json"],
         stem,
@@ -233,9 +234,10 @@ def run_pipeline(
     debug: bool = False,
 ) -> list[dict]:
     """
-    Process every entry in the queue, isolating per-image failures so one bad
-    datasheet does not abort the run. Returns one summary dict per entry;
-    failed entries carry an "error" key instead of results.
+    Procesa cada entrada de la cola, aislando los fallos por imagen para que una
+    hoja de datos defectuosa no aborte la ejecución. Devuelve un dict de resumen
+    por entrada; las entradas fallidas contienen una clave "error" en lugar de
+    resultados.
     """
     entries = PROCESSING_QUEUE if entries is None else entries
     results = []

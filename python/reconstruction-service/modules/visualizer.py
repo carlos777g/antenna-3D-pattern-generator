@@ -10,9 +10,9 @@ def build_annotated_image(
 ) -> np.ndarray:
     """
     Produce una imagen BGR anotada que muestra:
-        - Pattern pixels in white on a black background (the mask as-is)
-        - Estimated center as a red crosshair
-        - The detected outer calibration ring in blue, when available
+        - Píxeles del patrón en blanco sobre fondo negro (la máscara sin cambios)
+        - Centro estimado como una cruz roja
+        - Anillo exterior de calibración detectado en azul, si está disponible
 
     El anillo se dibuja a partir del outer_radius_px detectado, que es el radio
     respecto al cual calibra el muestreador polar; por eso esta superposición es
