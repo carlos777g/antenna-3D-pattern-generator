@@ -5,16 +5,16 @@ from typing import Optional
 
 def detect_center(ring_mask: np.ndarray, center_method: str = "largest_cluster", hough_min_radius: int = 20, hough_max_radius: int = 110,) -> Optional[tuple]:
     """
-    Detect the radiation pattern center by running Hough Circle Transform
-    on the ring mask and computing the consensus center across all detected
-    circles.
+    Detecta el centro del patrón de radiación ejecutando Hough Circle Transform
+    sobre la máscara de anillos y calculando el centro de consenso entre todos
+    los círculos detectados.
 
-    Parameters
+    Parámetros
     ----------
     ring_mask : np.ndarray (H x W, uint8)
         Output of ring_mask_extractor. 255 = ring pixel, 0 = background.
 
-    Returns
+    Devuelve
     -------
     center : tuple (cx, cy) in pixel coordinates, or None if not found.
     """

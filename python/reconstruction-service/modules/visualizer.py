@@ -9,14 +9,14 @@ def build_annotated_image(
     outer_radius_px: float | None = None,
 ) -> np.ndarray:
     """
-    Produce an annotated BGR image showing:
+    Produce una imagen BGR anotada que muestra:
         - Pattern pixels in white on a black background (the mask as-is)
         - Estimated center as a red crosshair
         - The detected outer calibration ring in blue, when available
 
-    The ring is drawn from the detected outer_radius_px, which is the radius
-    the polar sampler calibrates against - so this overlay is what to look at
-    when a manufacturer's magnitudes come out wrong.
+    El anillo se dibuja a partir del outer_radius_px detectado, que es el radio
+    respecto al cual calibra el muestreador polar; por eso esta superposición es
+    lo que se debe revisar cuando las magnitudes de un fabricante son incorrectas.
     """
     annotated = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
 

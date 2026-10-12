@@ -18,14 +18,14 @@ def build_pattern_payload(
     polarization: str | None = None,
 ) -> dict:
     """
-    Map internal snake_case sample data onto the unified camelCase contract
-    defined in docs/data-schema.md.
+    Mapea los datos internos de muestras en snake_case al contrato unificado en
+    camelCase definido en docs/data-schema.md.
 
-    This function is the only camelCase boundary in the service: every module
-    upstream of it works in snake_case.
+    Esta función es el único límite camelCase del servicio: todos los módulos
+    anteriores trabajan en snake_case.
 
-    reconstructionMethod is deliberately null. Extraction does not choose a
-    reconstruction method; the API layer sets it when a reconstruction runs.
+    reconstructionMethod es null deliberadamente. La extracción no elige un
+    método de reconstrucción; la capa API lo establece cuando se ejecuta una.
     computed values are null for the same reason - they are produced by the
     reconstruction step, not by image extraction.
     """

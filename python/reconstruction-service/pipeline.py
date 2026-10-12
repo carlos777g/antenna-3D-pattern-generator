@@ -1,11 +1,11 @@
 # pipeline.py
 """
-Image-to-pattern extraction pipeline.
+Pipeline de extracción de imagen a patrón.
 
-Kept separate from main.py so that tests can import and run the pipeline
-without triggering the CLI's processing queue.
+Se mantiene separado de main.py para que las pruebas puedan importar y ejecutar
+el pipeline sin activar la cola de procesamiento de la CLI.
 
-Steps, in order:
+Pasos, en orden:
     1  image_loader          load PNG, BGR -> RGB
     2  pattern_mask          isolate the plotted trace
     3a ring_mask_extractor   isolate the graticule rings

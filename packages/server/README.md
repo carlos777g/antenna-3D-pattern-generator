@@ -1,15 +1,15 @@
 # Server (Node.js + Express)
 
-Not yet scaffolded. This package will contain the REST API: input
-validation, session persistence, and orchestration of calls to the
-Python reconstruction service.
+Todavía no está creado. Este paquete contendrá la REST API: validación de
+entradas, persistencia de sesiones y orquestación de llamadas al servicio de
+reconstrucción de Python.
 
-See the root [README.md](../../README.md) for architecture and the
-root [CLAUDE.md](../../CLAUDE.md) for repository-wide conventions.
+Consulta el [README.md](../../README.md) raíz para conocer la arquitectura y las
+convenciones de todo el repositorio.
 
-## Relationship to the 3D contract
+## Relación con el contrato 3D
 
-The server validates and forwards the `pattern3d` block; it computes no
-geometry and no reconstruction. Validation uses the shared validator in
-`packages/schema`, so the server and the client reject the same
-malformed payloads for the same reasons.
+El servidor valida y reenvía el bloque `pattern3d`; no calcula geometría ni
+realiza reconstrucciones. La validación utiliza el validador compartido de
+`packages/schema`, por lo que el servidor y el cliente rechazan los mismos
+payloads malformados por las mismas razones.

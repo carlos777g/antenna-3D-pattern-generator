@@ -6,11 +6,11 @@ RGB_RANGE_KEYS = ("r_min", "r_max", "g_min", "g_max", "b_min", "b_max")
 
 def apply_rgb_range(img_rgb: np.ndarray, rgb_range: dict) -> np.ndarray:
     """
-    Build a binary mask of the pixels whose RGB components all fall inside
-    the inclusive per-channel bounds of rgb_range.
+    Construye una máscara binaria de los píxeles cuyos componentes RGB están
+    dentro de los límites inclusivos por canal de rgb_range.
 
-    Module-wide mask convention: 255 = matched (feature) pixel,
-    0 = background. Every mask produced in this service follows it.
+    Convención de máscaras del módulo: 255 = píxel coincidente (feature),
+    0 = background. Todas las máscaras producidas por este servicio la siguen.
 
     Parameters
     ----------

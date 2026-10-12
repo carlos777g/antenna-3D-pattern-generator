@@ -1,11 +1,11 @@
 # main.py 
 """
-CLI entry point for the radiation pattern extraction pipeline.
+Punto de entrada de la CLI para el pipeline de extracción del patrón de radiación.
 
-Run the whole calibrated queue:
+Ejecutar toda la cola calibrada:
     python main.py
 
-Run a single image:
+Ejecutar una sola imagen:
     python main.py --image datasheets/taoglas-1.png --manufacturer taoglas --plane XZ
 """
 import argparse

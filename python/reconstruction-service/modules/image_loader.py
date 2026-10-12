@@ -5,9 +5,9 @@ from pathlib import Path
 
 def load_image_rgb(image_path: str) -> np.ndarray:
     """
-    Load an image from disk and return it as an RGB numpy array.
-    Raises FileNotFoundError if the path does not exist.
-    Raises ValueError if OpenCV fails to decode the file.
+    Carga una imagen desde el disco y la devuelve como un array numpy RGB.
+    Lanza FileNotFoundError si la ruta no existe.
+    Lanza ValueError si OpenCV no puede decodificar el archivo.
     """
     path = Path(image_path)
     if not path.exists():

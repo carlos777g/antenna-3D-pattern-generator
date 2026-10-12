@@ -1,11 +1,11 @@
-# 3D Antenna Radiation Pattern Reconstruction
+# Reconstrucción del patrón de radiación 3D de antenas
 
-Interactive, browser-based web application that reconstructs 3D antenna radiation
-patterns from partial 2D data (E/H-plane cuts from datasheet images) or analytic
-expressions over spherical angles (`theta`, `phi`). No installation or licenses
-required to run the client.
+Aplicación web interactiva basada en el navegador que reconstruye patrones de
+radiación 3D de antenas a partir de datos 2D parciales (cortes de los planos E/H
+obtenidos de imágenes de hojas de datos) o expresiones analíticas sobre ángulos
+esféricos (`theta`, `phi`). El cliente no requiere instalación ni licencias.
 
-## Table of Contents
+## Tabla de contenidos
 
 - [Motivation](#motivation)
 - [Scope](#scope)
@@ -21,39 +21,42 @@ required to run the client.
 - [Implementation Roadmap](#implementation-roadmap)
 - [Documentation Map](#documentation-map)
 
-## Motivation
+## Motivación
 
-Antenna manufacturers typically publish only 2D radiation pattern cuts (E-plane,
-H-plane) in PDF datasheets, or partial analytic descriptions, rather than full
-3D numerical models. This project reconstructs an approximate 3D radiation
-pattern from that partial information using two selectable methods:
+Los fabricantes de antenas suelen publicar únicamente cortes 2D del patrón de
+radiación (E-plane, H-plane) en hojas de datos PDF, o descripciones analíticas
+parciales, en lugar de modelos numéricos 3D completos. Este proyecto reconstruye
+un patrón de radiación 3D aproximado a partir de esa información parcial mediante
+dos métodos seleccionables:
 
-- **Revolution solid** (`revolution`): axial symmetry assumption from a single
-  2D cut.
-- **Two-view interpolation** (`patent`), based on the method described in
-  patent US7535425B2: combines two orthogonal 2D cuts to reduce the symmetry
-  assumption.
+- **Revolution solid** (`revolution`): supone simetría axial a partir de un único
+  corte 2D.
+- **Two-view interpolation** (`patent`), basado en el método descrito en la
+  patente US7535425B2: combina dos cortes 2D ortogonales para reducir la
+  suposición de simetría.
 
-The reconstructed mesh is rendered interactively in the browser (WebGL) and can
-be validated against external reference data (MATLAB, HFSS) using quantitative
-geometric metrics (MSE, main-lobe angular deviation).
+La malla reconstruida se renderiza interactivamente en el navegador (WebGL) y se
+puede validar frente a datos de referencia externos (MATLAB, HFSS) mediante
+métricas geométricas cuantitativas (MSE, desviación angular del lóbulo principal).
 
-## Scope
+## Alcance
 
-**In scope:** single-source reconstruction (one image set OR one analytic
-expression per run), interactive 3D visualization, PNG snapshot export, mesh
-JSON export, internal validation against reference meshes.
+**Incluido:** reconstrucción de una sola fuente (un conjunto de imágenes O una
+expresión analítica por ejecución), visualización 3D interactiva, exportación de
+capturas PNG, exportación de la malla en JSON y validación interna contra mallas
+de referencia.
 
-**Out of scope (for this iteration):** multi-source fusion (combining an image
-AND an analytic expression in the same reconstruction), real-time collaborative
-editing, user accounts/authentication beyond basic multi-tenant data isolation.
+**Fuera de alcance (en esta iteración):** fusión de varias fuentes (combinar una
+imagen Y una expresión analítica en la misma reconstrucción), edición colaborativa
+en tiempo real y cuentas/autenticación de usuarios más allá del aislamiento
+básico de datos multi-tenant.
 
-**Note on "single source per run":** a run uses exactly one source *type*
+**Nota sobre «una sola fuente por ejecución»:** una ejecución usa exactamente un *type* de fuente
 (`image` or `analytic`), not necessarily a single file. The `revolution` method
 consumes one view; the `patent` method consumes two views (e.g., XY and XZ
 planes) of the same source type in a single run.
 
-## System Architecture
+## Arquitectura del sistema
 
 ```
 Browser (React + Three.js)
@@ -66,7 +69,7 @@ Python microservice (FastAPI)  --- image processing, analytic evaluation,
                                     interpolation, mesh generation, metrics
 ```
 
-### Request flow
+### Flujo de solicitudes
 
 1. Client submits input (PNG image(s) or analytic expression) plus metadata
    (`provider`, `antennaType`, `polarization`, `plane`, `reconstructionMethod`).
@@ -88,7 +91,7 @@ Python microservice (FastAPI)  --- image processing, analytic evaluation,
     angular deviation against a reference mesh (see
     [Test Plan Overview](#test-plan-overview)).
 
-### Division of responsibilities
+### División de responsabilidades
 
 | Concern | Owner |
 |---|---|
@@ -102,19 +105,19 @@ Python microservice (FastAPI)  --- image processing, analytic evaluation,
 | 3D rendering, camera controls | React client (Three.js) |
 | PNG snapshot / mesh JSON export | React client |
 
-## Tech Stack Rationale
+## Justificación del stack tecnológico
 
-| Layer | Choice | Rationale |
+| Capa | Elección | Justificación |
 |---|---|---|
-| 3D rendering | Three.js (WebGL) | GPU-accelerated rendering that stays interactive on medium-sized spherical meshes without a dedicated GPU. Provides low-level control over `BufferGeometry` and custom shaders for magnitude-to-color mapping, which a general-purpose charting library does not expose as directly. |
-| UI framework | React + TypeScript | Component-based architecture that integrates cleanly with a Three.js render loop (via refs/hooks) and keeps input/visualization/export modules decoupled (RNF-06). TypeScript is required, not optional: `packages/schema` only prevents contract drift between `client` and `server` if both consumers are statically typed against it. |
-| API layer | Node.js + Express + TypeScript | Thin orchestration layer: input validation, session persistence, REST contract with the client. Deliberately does not own numerical computation. TypeScript for the same reason as the client: shared contract enforcement via `packages/schema`. |
-| Numerical/image processing | Python (FastAPI) + NumPy/SciPy/OpenCV | Mathematical expressiveness and mature scientific libraries for image feature extraction, interpolation, and mesh generation. Exposed as an internal HTTP microservice rather than embedded in Node to keep the numerical stack isolated and independently testable. |
-| Storage | Independent JSON files on disk | Matches current scope (no query requirements beyond retrieval by session id). Schema is designed to be migrated to a NoSQL store (e.g., MongoDB) without changes, if/when query needs grow. |
-| Package manager | pnpm (workspaces) | Single package manager across `client` and `server`; no npm/yarn lockfiles are used in this repository. |
-| Containerization | Docker per module + root `docker-compose.yml` | Isolates each module's runtime dependencies (Node version, Python version, native image-processing libraries) and avoids cross-platform environment drift. A single `Dockerfile` builds one image only; `docker-compose.yml` is what orchestrates `client`, `server`, and `reconstruction-service` together. |
+| 3D rendering | Three.js (WebGL) | Renderizado acelerado por GPU que mantiene la interactividad en mallas esféricas medianas sin una GPU dedicada. Ofrece control de bajo nivel sobre `BufferGeometry` y shaders personalizados para mapear magnitudes a colores. |
+| UI framework | React + TypeScript | Arquitectura basada en componentes que se integra con el ciclo de renderizado de Three.js y mantiene desacoplados los módulos de entrada, visualización y exportación (RNF-06). TypeScript es obligatorio para evitar desviaciones del contrato. |
+| API layer | Node.js + Express + TypeScript | Capa de orquestación ligera: valida entradas, persiste sesiones y mantiene el contrato REST con el cliente. Deliberadamente no realiza cálculos numéricos. |
+| Numerical/image processing | Python (FastAPI) + NumPy/SciPy/OpenCV | Expresividad matemática y bibliotecas científicas maduras para extracción de características, interpolación y generación de mallas. Se expone como microservicio HTTP interno para mantener aislado y comprobable el stack numérico. |
+| Storage | Independent JSON files on disk | Se ajusta al alcance actual, sin necesidades de consulta más allá de recuperar por session id. El schema puede migrarse a un almacén NoSQL si crecen las necesidades. |
+| Package manager | pnpm (workspaces) | Un único gestor para `client` y `server`; este repositorio no usa lockfiles de npm/yarn. |
+| Containerization | Docker per module + root `docker-compose.yml` | Aísla las dependencias de ejecución de cada módulo y evita diferencias entre plataformas. Un `Dockerfile` construye una sola imagen; `docker-compose.yml` coordina `client`, `server` y `reconstruction-service`. |
 
-### Discarded alternatives
+### Alternativas descartadas
 
 - **Matplotlib / Plotly** for the 3D view: both are viable for static or
   moderately interactive 3D plots, but neither gives direct control over mesh
@@ -125,7 +128,7 @@ Python microservice (FastAPI)  --- image processing, analytic evaluation,
   build/deployment complexity is not justified by the marginal performance
   gain over NumPy/SciPy-backed Python for this workload.
 
-## Repository Structure
+## Estructura del repositorio
 
 Monorepo managed with **pnpm workspaces** for the JavaScript packages, plus an
 independent Python service with its own environment. Each runnable module
@@ -176,11 +179,11 @@ not any individual module's `Dockerfile`.
 shared package, `client` and `server` can silently drift from the JSON
 contract in `docs/data-schema.md` with nothing catching it at build time.
 
-## Unified Data Contract
+## Contrato de datos unificado
 
-All accepted input (image-based or analytic) is normalized into this shape
-before persistence. Field names are in English to match the project-wide
-language convention for code and technical documentation.
+Toda entrada aceptada (basada en imágenes o analítica) se normaliza a esta forma
+antes de persistirse. Los nombres de los campos están en inglés para respetar la
+convención lingüística del proyecto para el código y la documentación técnica.
 
 ```json
 {
@@ -215,14 +218,13 @@ language convention for code and technical documentation.
 }
 ```
 
-Notes:
+Notas:
 
-- `views` holds one entry for `revolution` and two for `patent`.
-- `pattern3d` holds the reconstructed 3D grid and is absent until
-  reconstruction has run. Its full rules (angular frame, row-major
-  ordering, pole and seam constraints) are in `docs/data-schema.md`.
-- `schemaVersion` is `1`. A consumer that reads an unknown version
-  rejects the payload rather than guessing at the shape.
+- `views` contiene una entrada para `revolution` y dos para `patent`.
+- `pattern3d` contiene la cuadrícula 3D reconstruida y no aparece hasta ejecutar
+  la reconstrucción. Sus reglas completas están en `docs/data-schema.md`.
+- `schemaVersion` es `1`. Un consumidor que lea una versión desconocida rechaza
+  el payload en lugar de adivinar su estructura.
 - `pattern` covers 0-359 degrees (360 samples) at a fixed **1 degree**
   angular resolution, set at ingestion time. Any resampling to a
   different resolution happens explicitly in the reconstruction step,
@@ -234,7 +236,7 @@ Notes:
 - This document is the source of truth for the schema; any change here must
   be reflected in both `packages/server` and `python/reconstruction-service`.
 
-## Functional Requirements
+## Requisitos funcionales
 
 | ID | Description | Priority |
 |---|---|---|
@@ -247,7 +249,7 @@ Notes:
 | RF-07 | Export a static PNG snapshot of the 3D pattern | Medium |
 | RF-08 | Export mesh data as JSON (coordinates + magnitude) | Medium |
 
-## Non-Functional Requirements
+## Requisitos no funcionales
 
 | ID | Description | Priority |
 |---|---|---|
@@ -261,45 +263,45 @@ Notes:
 | RNF-08 | Portability: runs in-browser without per-platform installation or configuration | Medium |
 | RNF-09 | Security: analytic expression evaluation must be sandboxed; no arbitrary code execution path is exposed to user input | High |
 
-RNF-09 was not explicit in the original requirement set and is added here
-because RF-02 (user-submitted analytic expressions) is a direct code
-execution risk if implemented naively; see
-[Security Considerations](#security-considerations).
+RNF-09 no estaba explícito en los requisitos originales y se añade porque RF-02
+(expresiones analíticas enviadas por el usuario) supone un riesgo directo de
+ejecución de código si se implementa de forma ingenua; consulta
+[Consideraciones de seguridad](#consideraciones-de-seguridad).
 
-## Security Considerations
+## Consideraciones de seguridad
 
-User-submitted analytic expressions (RF-02) must never be evaluated with
+Las expresiones analíticas enviadas por el usuario (RF-02) nunca deben evaluarse con
 `eval()`, `new Function()`, or Python's `eval`/`exec` against the raw string.
-The evaluation path must go through a restricted expression parser with an
-explicit allow-list of functions (`sin`, `cos`, `exp`, `pow`, `abs`) and
-operators, and no access to the surrounding runtime, filesystem, or network.
-This is a hard constraint on `python/reconstruction-service`, not an
-implementation detail to be decided ad hoc.
+La evaluación debe pasar por un parser restringido con una allow-list explícita
+de funciones (`sin`, `cos`, `exp`, `pow`, `abs`) y operadores, sin acceso al
+runtime, al sistema de archivos ni a la red. Es una restricción obligatoria de
+`python/reconstruction-service`, no un detalle que pueda decidirse ad hoc.
 
-Uploaded PNG files must be validated for actual file type (not just
-extension), bounded in size (per the 350x350 px input constraint), and
-processed without executing any embedded content.
+Los archivos PNG subidos deben validarse por su tipo real (no solo por la
+extensión), limitarse en tamaño (según la restricción de entrada de 350x350 px) y
+procesarse sin ejecutar contenido incrustado.
 
-## Concurrency and Storage Model
+## Modelo de concurrencia y almacenamiento
 
-The application is multi-user. Session data is stored as **independent JSON
-files, one per session, named by a generated UUID** (`data/sessions/{uuid}.json`).
-There is deliberately no shared, mutable index file (e.g., a single
+La aplicación es multi-usuario. Los datos de sesión se almacenan como **archivos
+JSON independientes, uno por sesión, nombrados con un UUID generado**
+(`data/sessions/{uuid}.json`). Deliberadamente no existe un archivo de índice
+compartido y mutable (por ejemplo, un único
 `sessions.json` that every request appends to): concurrent writes to a shared
 file are a race condition that plain file I/O in Node does not protect
 against. Any "list sessions" capability is implemented by reading the
 directory listing, not by maintaining a shared index.
 
-This keeps the current file-based approach viable under concurrent access
-without introducing a database. If query patterns grow beyond
+Esto mantiene viable el enfoque basado en archivos bajo acceso concurrente sin
+introducir una base de datos. Si las consultas crecen más allá de
 retrieval-by-id and directory listing (e.g., filtering by antenna type across
 sessions), that is the trigger to migrate to the planned NoSQL store — not
 before.
 
-## Test Plan Overview
+## Resumen del plan de pruebas
 
-Reference data (MATLAB, HFSS) is used only as an external geometric
-reference, not to replicate the reconstruction method itself.
+Los datos de referencia (MATLAB, HFSS) se utilizan únicamente como referencia
+geométrica externa, no para replicar el método de reconstrucción.
 
 | ID | Description | Input | Expected Result |
 |---|---|---|---|
@@ -311,10 +313,10 @@ reference, not to replicate the reconstruction method itself.
 | CP-06 | External reconstruction from JSON | Exported JSON | Correct visualization in external tools (Python, 3D viewers) |
 | CP-07 | Comparison against reference pattern | System mesh + reference mesh | Quantitative metrics: MSE, main-lobe angular deviation |
 
-Full test data sources and pass/fail thresholds are defined in
+Las fuentes completas de datos de prueba y los umbrales de aprobación/fallo se definen en
 `docs/validation-plan.md`, not in this file.
 
-## Implementation Roadmap
+## Hoja de ruta de implementación
 
 Development proceeds module by module. Each module gets its own README.md
 and CLAUDE.md once work on it begins.
@@ -333,7 +335,7 @@ and CLAUDE.md once work on it begins.
 5. **Validation module**: comparison pipeline (MSE, angular deviation)
    against reference datasets.
 
-## Documentation Map
+## Mapa de documentación
 
 - **Root `README.md`** (this file): project-level architecture, data
   contract, and cross-module decisions. Changes here require review, since

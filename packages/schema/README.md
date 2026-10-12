@@ -1,21 +1,22 @@
-# Schema (shared data contract)
+# Schema (contrato de datos compartido)
 
-TypeScript types and a runtime validator for the unified data contract
-defined in [docs/data-schema.md](../../docs/data-schema.md), imported by
-both `packages/client` and `packages/server` so the two cannot drift
-from the contract silently.
+Tipos de TypeScript y un validador en tiempo de ejecución para el contrato de
+datos unificado definido en [docs/data-schema.md](../../docs/data-schema.md),
+importados por `packages/client` y `packages/server` para evitar que ambos se
+desvíen silenciosamente del contrato.
 
-The contract document is the source of truth. This package follows it;
-it never defines schema on its own.
+El documento del contrato es la fuente de verdad. Este paquete lo sigue; nunca
+define el schema por su cuenta.
 
-## Contents
+## Contenido
 
-- `src/contract.ts` — types for the session document, `views[].pattern`
-  and `pattern3d`.
-- `src/validatePattern3d.ts` — runtime validation of a `pattern3d`
-  block: axis consistency, finite magnitudes, constant pole rows.
+- `src/contract.ts` — tipos para el documento de sesión, `views[].pattern` y
+  `pattern3d`.
+- `src/validatePattern3d.ts` — validación en tiempo de ejecución de un bloque
+  `pattern3d`: consistencia de ejes, magnitudes finitas y filas polares
+  constantes.
 
-## Usage
+## Uso
 
 ```ts
 import { validatePattern3d, type Pattern3d } from "schema";

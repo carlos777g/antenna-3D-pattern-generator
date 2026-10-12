@@ -1,20 +1,20 @@
 # Client (React + Three.js)
 
-Browser frontend: input forms, interactive 3D visualization of a
-reconstructed radiation pattern, and export.
+Frontend del navegador: formularios de entrada, visualización 3D interactiva de
+un patrón de radiación reconstruido y exportación.
 
-See the root [README.md](../../README.md) for architecture and
-[docs/data-schema.md](../../docs/data-schema.md) for the data contract.
+Consulta el [README.md](../../README.md) raíz para conocer la arquitectura y
+[docs/data-schema.md](../../docs/data-schema.md) para el contrato de datos.
 
-## What this module does
+## Qué hace este módulo
 
-It consumes the `pattern3d` block of a session document — a 1-degree
-spherical grid of dB magnitudes — and derives everything it renders.
-It performs no reconstruction: no interpolation, no symmetry inference,
-no analytic evaluation. Those belong to
+Consume el bloque `pattern3d` de un documento de sesión —una cuadrícula
+esférica de magnitudes en dB con resolución de 1 grado— y deriva todo lo que
+renderiza. No realiza ninguna reconstrucción: ni interpolación, ni inferencia de
+simetría ni evaluación analítica. Esas tareas pertenecen a
 `python/reconstruction-service`.
 
-## Render pipeline
+## Pipeline de renderizado
 
 ```
 pattern3d ──► validatePattern3d ──► GeometryBuilder ──► BufferGeometry
@@ -23,7 +23,7 @@ pattern3d ──► validatePattern3d ──► GeometryBuilder ──► Buffer
                                               SceneManager (Three.js)
 ```
 
-| Module | Responsibility | Pure |
+| Módulo | Responsabilidad | Puro |
 |---|---|---|
 | `core/GeometryBuilder.ts` | `pattern3d` → `BufferGeometry` | yes |
 | `core/ColorMapper.ts` | magnitudes + `rangeDb` → colour attribute | yes |
@@ -32,38 +32,38 @@ pattern3d ──► validatePattern3d ──► GeometryBuilder ──► Buffer
 | `hooks/useThreeScene.ts` | React ↔ `SceneManager` glue | no |
 | `components/*` | UI only, no mathematics | — |
 
-## dB-to-radius mapping
+## Mapeo de dB a radio
 
 ```
 r = clamp((magnitudeDb - floorDb) / (0 - floorDb), 0, 1)
 ```
 
-`floorDb` defaults to -40 dB and is user-adjustable. A floor is
-required because dB is unbounded below: a null at -60 dB would collapse
-to the origin and produce degenerate spikes. Because the contract
-carries magnitudes rather than radii, changing the floor rebuilds the
-geometry locally with no server round-trip.
+`floorDb` tiene un valor predeterminado de -40 dB y el usuario puede ajustarlo.
+Se necesita un límite inferior porque los dB no están acotados por debajo: un
+nulo a -60 dB colapsaría en el origen y produciría picos degenerados. Como el
+contrato transporta magnitudes en lugar de radios, cambiar el límite reconstruye
+la geometría localmente, sin una nueva solicitud al servidor.
 
-Colour is mapped from `magnitudeDb` against `rangeDb`, not from the
-radius, so the colour scale stays physically readable when the floor
-moves.
+El color se obtiene de `magnitudeDb` respecto de `rangeDb`, no del radio, por lo
+que la escala de color sigue siendo físicamente legible cuando cambia el límite.
 
-## Coordinate frame
+## Sistema de coordenadas
 
-Geometry is built in the physical antenna frame (Z-up), exactly as the
-contract defines it. Three.js is Y-up, so the conversion is applied as a
--90 degree rotation about X on a container `Object3D`, never baked into
-vertex data. This keeps the mesh export consistent with the contract and
-comparable against MATLAB and HFSS references.
+La geometría se construye en el sistema físico de la antena (Z-up), exactamente
+como lo define el contrato. Three.js usa Y-up, por lo que la conversión se aplica
+como una rotación de -90 grados alrededor de X sobre un contenedor `Object3D`,
+nunca se incorpora a los datos de los vértices. Así, la exportación de la malla
+se mantiene consistente con el contrato y se puede comparar con referencias de
+MATLAB y HFSS.
 
-## Exports
+## Exportaciones
 
-- **PNG snapshot** (RF-07): the current canvas view.
-- **Mesh JSON** (RF-08): the derived buffer — positions, indices and
-  magnitudes in antenna coordinates — for external reuse (CP-05,
-  CP-06). This is an output format only; no service consumes it.
+- **PNG snapshot** (RF-07): la vista actual del canvas.
+- **Mesh JSON** (RF-08): el buffer derivado —posiciones, índices y magnitudes
+  en las coordenadas de la antena— para reutilización externa (CP-05, CP-06).
+  Es únicamente un formato de salida; ningún servicio lo consume.
 
-## Development
+## Desarrollo
 
 ```bash
 pnpm install          # from the repository root

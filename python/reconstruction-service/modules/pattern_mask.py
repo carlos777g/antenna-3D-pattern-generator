@@ -7,12 +7,12 @@ from modules.rgb_range import apply_rgb_range
 
 def extract_pattern_mask(img_rgb: np.ndarray, rgb_range: dict) -> tuple[np.ndarray, dict]:
     """
-    Apply rgb_range filter to isolate the plotted pattern trace.
+    Aplica el filtro rgb_range para aislar el trazado del patrón representado.
 
-    A morphological closing (dilation then erosion) is applied to fill small
-    gaps in the detected trace, which occur when the color range is precise
-    enough to avoid noise but tight enough that anti-aliasing creates
-    discontinuities.
+    Aplica un cierre morfológico (dilatación y luego erosión) para rellenar
+    pequeños huecos del trazado detectado, que aparecen cuando el rango de color
+    es suficientemente preciso para evitar ruido, pero tan estrecho que el
+    anti-aliasing crea discontinuidades.
 
     Returns
     ----------------

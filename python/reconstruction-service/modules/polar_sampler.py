@@ -2,17 +2,17 @@
 import numpy as np
 from typing import Optional
 
-# Pixel value that marks a pattern pixel. See modules/rgb_range.py:
-# every mask in this service uses 255 = feature, 0 = background.
+# Valor de píxel que identifica un píxel del patrón. Consulta modules/rgb_range.py:
+# todas las máscaras de este servicio usan 255 = feature, 0 = background.
 PATTERN_PIXEL = 255
 
-# Ray walking is sub-pixel and slightly tolerant off-axis, because the plotted
-# trace is one anti-aliased pixel wide: a ray stepping 1 px at a time along a
-# diagonal skips past a thin curve entirely. Measured on the calibrated
-# datasheets, integer stepping with no tolerance found the trace on only 54-72%
-# of rays for three of five manufacturers; these settings raise that to
-# 81-100%. The cost is up to 1 px of radial slack, well inside the dB
-# resolution of a rasterized datasheet plot.
+# El recorrido de los rayos es subpíxel y tiene una ligera tolerancia fuera del
+# eje, porque el trazado tiene un píxel de ancho con anti-aliasing: un rayo que
+# avanza 1 px cada vez sobre una diagonal puede saltarse por completo una curva
+# fina. En las hojas calibradas, el avance entero sin tolerancia encontraba el
+# trazado solo en el 54-72% de los rayos de tres de cinco fabricantes; estos
+# valores lo elevan al 81-100%. El coste es hasta 1 px de holgura radial, dentro
+# de la resolución en dB de un gráfico rasterizado.
 RADIAL_STEP_PX = 0.5
 NEIGHBOURHOOD_PX = 1
 

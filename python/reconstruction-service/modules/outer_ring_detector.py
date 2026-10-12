@@ -1,19 +1,21 @@
 # outer_ring_detector.py
 """
-Locate the outermost graticule ring, which is the radius the polar sampler
-calibrates dB values against.
+Localiza el anillo de cuadrícula más externo, que es el radio respecto al cual el
+muestreador polar calibra los valores de dB.
 
-Approach: a datasheet polar plot draws evenly spaced concentric rings, so the
-radial density profile of the ring mask is a periodic comb. Rather than hunting
-for the single outermost ring - which fails on these images, where the graticule
-is one anti-aliased pixel wide and inner rings are often denser than the outer
-one - this module fits the comb: it scores candidate ring spacings by the mean
-density at all ring_count multiples and takes the best-scoring spacing.
+Enfoque: un gráfico polar de una hoja de datos dibuja anillos concéntricos
+espaciados uniformemente, por lo que el perfil de densidad radial de la máscara
+de anillos es un peine periódico. En lugar de buscar el único anillo exterior
+—lo que falla en estas imágenes, donde la cuadrícula tiene un píxel de ancho con
+anti-aliasing y los anillos interiores suelen ser más densos— este módulo ajusta
+el peine: puntúa separaciones candidatas por la densidad media en todos los
+múltiplos de ring_count y toma la separación con mejor puntuación.
 
 outer_radius_px = ring_count * period
 
-ring_count comes from the manufacturer config, since it is read directly off the
-plot's radial dB labels (e.g. labels -30, -22.5, -15, -7.5, 0 means 4 rings).
+ring_count proviene de la configuración del fabricante, ya que se lee directamente
+de las etiquetas radiales de dB del gráfico (por ejemplo, -30, -22.5, -15, -7.5,
+0 significa 4 anillos).
 """
 import numpy as np
 

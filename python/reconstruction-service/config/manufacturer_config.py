@@ -1,26 +1,26 @@
 # manufacturer_config.py
 #
-# All manufacturer-specific parameters live here.
-# When adding a new manufacturer, only this file changes.
+# Aquí se encuentran todos los parámetros específicos de cada fabricante.
+# Al añadir un fabricante nuevo, solo cambia este archivo.
 #
-# db_scale is read directly off the datasheet plot's radial axis labels:
-#   center_db = the value at the plot center (the innermost label)
-#   outer_db  = the value at the outermost graticule ring
+# db_scale se lee directamente de las etiquetas del eje radial del gráfico:
+#   center_db = valor en el centro del gráfico (la etiqueta más interior)
+#   outer_db  = valor del anillo de cuadrícula más exterior
 #
-# ring_count is the number of concentric graticule rings between the plot
-# center and the outermost ring, counted off those same labels. The outer
-# calibration radius is derived as ring_count * detected ring spacing; see
-# modules/outer_ring_detector.py.
+# ring_count es el número de anillos concéntricos de la cuadrícula entre el
+# centro del gráfico y el anillo exterior, contado a partir de esas etiquetas.
+# El radio de calibración exterior se deriva como ring_count * separación de
+# anillos detectada; consulta modules/outer_ring_detector.py.
 #
-# max_ring_radius_px is an optional upper bound on that radius. None means
-# "bounded by the image geometry", which is the right default: the previous
-# fixed 128 px was smaller than the real outer ring on the larger datasheets
-# (rf-elements' ring sits near 162 px) and silently hid it.
-# On every datasheet in datasheets/ the center is the lowest value and the
-# outer ring the highest, so center_db < outer_db. These names replace the
-# earlier min_db/max_db pair, which meant "value at center" in four configs
-# but "value at the outer ring" in taoglas — the same key carrying opposite
-# meanings silently inverted four of the five calibrations.
+# max_ring_radius_px es un límite superior opcional para ese radio. None significa
+# «limitado por la geometría de la imagen», que es el valor predeterminado correcto:
+# el límite fijo anterior de 128 px era menor que el anillo exterior real en las
+# hojas grandes (el anillo de rf-elements está cerca de 162 px) y lo ocultaba.
+# En todas las hojas de datasheets/ el centro es el valor más bajo y el anillo
+# exterior el más alto, por lo que center_db < outer_db. Estos nombres sustituyen
+# al par anterior min_db/max_db, que significaba «valor en el centro» en cuatro
+# configuraciones pero «valor en el anillo exterior» en taoglas; esa diferencia
+# invertía silenciosamente cuatro de las cinco calibraciones.
 
 MANUFACTURER_CONFIGS = {
     "taoglas": {

@@ -1,40 +1,40 @@
 # Reconstruction Service
 
-CLI tool that extracts 2D polar radiation patterns from antenna datasheet
-images and writes them in the unified JSON contract defined in
+Herramienta CLI que extrae patrones de radiación polares 2D de imágenes de hojas
+de datos de antenas y los escribe en el contrato JSON unificado definido en
 [`docs/data-schema.md`](../../docs/data-schema.md).
 
-This is Phase 1 of the module. It is a command-line extractor and nothing
-more — there is deliberately **no FastAPI app, no Dockerfile, no 3D mesh
-reconstruction, and no analytic-expression path** here yet. Those arrive in a
-later phase; do not go looking for them.
+Esta es la Fase 1 del módulo. Es únicamente un extractor de línea de comandos:
+deliberadamente todavía **no hay una aplicación FastAPI, Dockerfile,
+reconstrucción de malla 3D ni ruta de expresiones analíticas**. Llegarán en una
+fase posterior; no es necesario buscarlos aquí.
 
-See the root [README.md](../../README.md) for overall architecture and the root
-[CLAUDE.md](../../CLAUDE.md) for repository-wide conventions. The pipeline's
-internal design is in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+Consulta el [README.md](../../README.md) raíz para conocer la arquitectura
+general. El diseño interno del pipeline está en
+[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
 ---
 
-## Setup
+## Configuración
 
 ```bash
 cd python/reconstruction-service
 pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-`requirements.txt` is the runtime set (`opencv-python`, `numpy`).
-`requirements-dev.txt` pulls that in and adds `pytest`.
+`requirements.txt` contiene las dependencias de ejecución (`opencv-python`,
+`numpy`). `requirements-dev.txt` incluye esas dependencias y añade `pytest`.
 
-## Running
+## Ejecución
 
-Process the whole calibrated queue (the five datasheets in `datasheets/`):
+Procesar toda la cola calibrada (las cinco hojas de datos de `datasheets/`):
 
 ```bash
 python main.py            # normal run
 python main.py --debug    # debug logging + intermediate overlay images
 ```
 
-Process a single image:
+Procesar una sola imagen:
 
 ```bash
 python main.py \
@@ -44,16 +44,17 @@ python main.py \
   --debug
 ```
 
-`--plane` is one of `XY`, `XZ`, `YZ`. It cannot be inferred from pixels, so it
-must be declared — either on the command line or in `PROCESSING_QUEUE` in
-`pipeline.py`.
+`--plane` puede ser `XY`, `XZ` o `YZ`. No se puede inferir a partir de los
+píxeles, por lo que debe declararse, ya sea en la línea de comandos o en
+`PROCESSING_QUEUE`, dentro de `pipeline.py`.
 
-`--output-dir` overrides where results land (default `output/`).
+`--output-dir` cambia la ubicación de los resultados (por defecto `output/`).
 
-**Relative paths resolve against this service directory, not your working
-directory.** `python /path/to/main.py` works from anywhere.
+**Las rutas relativas se resuelven respecto a este directorio del servicio, no
+respecto a tu directorio de trabajo.** `python /path/to/main.py` funciona desde
+cualquier ubicación.
 
-## Tests
+## Pruebas
 
 ```bash
 python -m pytest -q                                     # full suite
@@ -66,11 +67,11 @@ datasheet PNGs. `tests/test_pipeline_integration.py` runs the real ones.
 
 ---
 
-## The pipeline
+## El pipeline
 
-`main.py` is an argparse shell; `pipeline.py` is the orchestrator. Six steps:
+`main.py` es una interfaz de argparse; `pipeline.py` es el orquestador. Hay seis pasos:
 
-| Step | Module | What it does |
+| Paso | Módulo | Qué hace |
 |------|--------|--------------|
 | 1  | `modules/image_loader.py`        | Load the PNG, convert BGR → RGB |
 | 2  | `modules/pattern_mask.py`        | Threshold `rgb_range` to isolate the plotted trace |
@@ -81,10 +82,10 @@ datasheet PNGs. `tests/test_pipeline_integration.py` runs the real ones.
 | 5  | `modules/visualizer.py`          | Annotated overlay for calibration review |
 | 6  | `modules/result_writer.py`       | Contract JSON + snake_case debug JSON |
 
-Steps 2 and 3a share their thresholding through `modules/rgb_range.py`, which
-is also where the mask convention lives: **255 = feature, 0 = background.**
+Los pasos 2 y 3a comparten el umbralado mediante `modules/rgb_range.py`, donde
+también se define la convención de máscaras: **255 = feature, 0 = background.**
 
-## Output
+## Salida
 
 ```
 output/
@@ -96,7 +97,7 @@ output/
     debug/outer_ring_overlay/{stem}.png     --debug only
 ```
 
-`output/json/{stem}.json` is the deliverable:
+`output/json/{stem}.json` es el resultado entregable:
 
 ```json
 {
@@ -111,41 +112,44 @@ output/
 }
 ```
 
-`pattern` always has exactly 360 entries, `angleDeg` running `0..359` at 1°
-resolution. `magnitudeDb` is `null` where no trace pixel was found on that ray.
+`pattern` siempre tiene exactamente 360 entradas, con `angleDeg` de `0..359` a
+resolución de 1°. `magnitudeDb` es `null` cuando no se encuentra ningún píxel
+del trazado en ese rayo.
 
-`reconstructionMethod` and `computed` are `null` on purpose: extraction does not
-choose a reconstruction method or compute directivity — the API layer does.
+`reconstructionMethod` y `computed` son `null` intencionadamente: la extracción
+no elige un método de reconstrucción ni calcula la directividad; esa tarea
+corresponde a la API.
 
-Pixel-space values (`center_px`, `outer_radius_px`, `coverage_ratio`) are
-calibration artifacts with no place in the contract, so they go to
-`output/debug/extraction/{stem}.json` instead, and stay snake_case.
+Los valores del espacio de píxeles (`center_px`, `outer_radius_px`,
+`coverage_ratio`) son artefactos de calibración que no forman parte del contrato,
+por lo que se guardan en
+`output/debug/extraction/{stem}.json` y permanecen en snake_case.
 
 ---
 
-## Adding or calibrating a manufacturer
+## Añadir o calibrar un fabricante
 
-Everything manufacturer-specific lives in `config/manufacturer_config.py`.
-Adding a vendor touches **only that file**.
+Todo lo específico de un fabricante está en `config/manufacturer_config.py`.
+Añadir un proveedor solo requiere modificar **ese archivo**.
 
-**1. Read the dB scale off the plot.** `center_db` is the value at the plot
-origin, `outer_db` the value at the outermost graticule ring. On every datasheet
-here the center is the lowest value, so `center_db < outer_db` — this is
-enforced by `validate_manufacturer_config`.
+**1. Lee la escala de dB del gráfico.** `center_db` es el valor en el origen del
+gráfico y `outer_db` el valor del anillo de cuadrícula más externo. En todas las
+hojas de datos de este proyecto el centro es el valor más bajo, por lo que
+`center_db < outer_db`; `validate_manufacturer_config` lo exige.
 
-**2. Count the rings.** `ring_count` is the number of concentric rings between
-the center and the outer ring, read off the same radial labels. For example
-labels `-30 / -22.5 / -15 / -7.5 / 0` means `ring_count: 4`. The detector fits
-the ring *spacing* and derives `outer_radius_px = ring_count × spacing`, so this
-number has to be right.
+**2. Cuenta los anillos.** `ring_count` es el número de anillos concéntricos
+entre el centro y el anillo exterior, contado a partir de las mismas etiquetas
+radiales. Por ejemplo, las etiquetas `-30 / -22.5 / -15 / -7.5 / 0` significan
+`ring_count: 4`. El detector ajusta el *spacing* de los anillos y deriva
+`outer_radius_px = ring_count × spacing`, por lo que este número debe ser correcto.
 
-**3. Sample the colours.** `rgb_range` bounds the trace colour;
-`circle_color_range` bounds the graticule colour. Bound **every** channel that
-distinguishes the trace — leaving one unbounded is how the rf-elements config
-accidentally matched a near-white anti-aliasing colour scattered across the
-whole figure.
+**3. Toma muestras de los colores.** `rgb_range` limita el color del trazado y
+`circle_color_range` limita el color de la cuadrícula. Limita **todos** los
+canales que distinguen el trazado; dejar uno sin límites hizo que la configuración
+de rf-elements coincidiera accidentalmente con un color de anti-aliasing casi
+blanco repartido por toda la figura.
 
-**4. Run with `--debug` and read the overlays.**
+**4. Ejecuta con `--debug` y revisa las superposiciones.**
 
 - `debug/center_overlay/` — is the red crosshair on the plot origin?
 - `debug/outer_ring_overlay/` — is the blue circle on the outermost graticule
@@ -153,19 +157,20 @@ whole figure.
 - `images/` — does the white mask look like the trace alone, with no graticule,
   legend, or axis labels bleeding in?
 
-**5. Check the numbers, then check the picture.** `coverage_ratio` in
+**5. Comprueba los números y después la imagen.** `coverage_ratio` en
 `debug/extraction/{stem}.json` is the fraction of the 360 rays that found the
 trace.
 
-> **Coverage is not correctness.** A leaky `rgb_range` produces *high* coverage
+> **La cobertura no demuestra que sea correcto.** Un `rgb_range` demasiado amplio produce una cobertura *alta*
 > and a *wrong* pattern, because each ray takes its outermost hit and a stray
 > pixel out near the plot edge wins. rf-elements read 100% coverage while its
 > output was a starburst of radial spikes. Always re-plot the emitted `pattern`
 > in polar coordinates and compare it against the source image before calling a
 > manufacturer calibrated.
 
-Note too that a strongly directive pattern legitimately collapses to the plot
-center over most angles, so a low coverage there is not automatically a defect.
+Ten en cuenta también que un patrón muy directivo puede colapsar legítimamente
+al centro del gráfico en la mayoría de los ángulos, por lo que una cobertura baja
+no es automáticamente un defecto.
 
 A quick re-plot:
 
@@ -182,7 +187,7 @@ plt.show()
 
 ---
 
-## Current calibration status
+## Estado actual de calibración
 
 Measured with `python main.py --debug`:
 
@@ -194,7 +199,7 @@ Measured with `python main.py --debug`:
 | `alpha_wireless` | 129.5 |  84.7% | known limitation, `xfail` |
 | `molex`          |  36.0 |  12.5% | known limitation, `xfail` |
 
-## Known limitations
+## Limitaciones conocidas
 
 **`molex` — outer ring not found.** Its graticule draws radial spoke lines every
 10° in the same grey as the concentric rings, so the ring mask is roughly
@@ -221,10 +226,11 @@ nothing; `pipeline.py` resolves its own output paths.
 **`docs/MODULES_DETAIL.md` is still empty** — the per-module signature and
 tuning-knob reference has not been written yet.
 
-## 3D reconstruction algorithms
+## Algoritmos de reconstrucción 3D
 
-Not built yet (roadmap phase 2: `revolution` and `patent` methods,
-analytic-expression path). Full mathematical specification is in
+Todavía no están implementados (fase 2 de la hoja de ruta: métodos `revolution`
+y `patent`, y ruta de expresiones analíticas). La especificación matemática
+completa está en
 [`docs/theory.md`](../../docs/theory.md) — read it before starting that
 work. The `patent` method is currently blocked on an open item in that
 document's interpretation decisions log (the angle/direction convention
