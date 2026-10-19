@@ -24,7 +24,7 @@ def sample_polar(
     db_scale: dict,
     angle_offset_deg: float = 0.0,
     angle_step_deg: float = 1.0,
-    ray_search_margin_px: int = 10,
+    ray_search_margin_px: int = 5,
 ) -> list[dict]:
     """
     Para cada ángulo, lanza un rayo desde center hacia afuera y encuentra el
