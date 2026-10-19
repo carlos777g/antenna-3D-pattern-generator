@@ -30,7 +30,7 @@ PERIOD_STEP_PX = 0.5
 
 # Una densidad media del peine inferior a este valor significa que no se encontró
 # ninguna estructura de anillos.
-MIN_COMB_SCORE = 0.05
+MIN_COMB_SCORE = 0.03
 
 # Holgura radial al muestrear un anillo: un círculo de 1 px con anti-aliasing
 # dibujado en el radio r también deja píxeles iluminados en r-1 y r+1, y el
