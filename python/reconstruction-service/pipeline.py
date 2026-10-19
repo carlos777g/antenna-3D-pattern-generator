@@ -160,11 +160,11 @@ def process_single_image(
         cv2.drawMarker(
             ring_overlay, (int(center[0]), int(center[1])),
             color=(0, 0, 255), markerType=cv2.MARKER_CROSS,
-            markerSize=20, thickness=2,
+            markerSize=20, thickness=1,
         )
         cv2.circle(
             ring_overlay, (int(center[0]), int(center[1])),
-            int(round(outer_radius_px)), color=(255, 0, 0), thickness=2,
+            int(round(outer_radius_px)), color=(255, 0, 0), thickness=1,
         )
         cv2.imwrite(str(paths["debug_outer_ring"] / f"{stem}.png"), ring_overlay)
 
