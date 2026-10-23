@@ -83,3 +83,6 @@ python/reconstruction-service/output/json/
 # One JSON file per session; keep the directory, ignore its contents.
 data/sessions/*.json
 !data/sessions/.gitkeep
+
+# --- Local worktrees ---
+.worktrees/
