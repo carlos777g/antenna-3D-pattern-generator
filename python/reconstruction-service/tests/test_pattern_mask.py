@@ -3,6 +3,7 @@ import numpy as np
 
 from modules.pattern_mask import extract_pattern_mask
 from modules.ring_mask_extractor import extract_ring_mask
+from modules.rgb_range import apply_rgb_range
 
 from conftest import PATTERN_RGB, RING_RGB
 
@@ -41,7 +42,10 @@ def test_ring_mask_picks_up_graticule(synthetic_datasheet):
 
 
 def test_both_consumers_share_the_same_helper(synthetic_datasheet):
-    """Same range through either entry point must yield an identical mask."""
+    """Both consumers use the same RGB threshold before post-processing."""
     mask, _ = extract_pattern_mask(synthetic_datasheet, TAOGLAS_RING_RANGE)
     ring_mask = extract_ring_mask(synthetic_datasheet, TAOGLAS_RING_RANGE)
-    assert np.array_equal(mask, ring_mask)
+    raw_mask = apply_rgb_range(synthetic_datasheet, TAOGLAS_RING_RANGE)
+
+    assert np.array_equal(ring_mask, raw_mask)
+    assert np.all(mask[raw_mask == 255] == 255)
