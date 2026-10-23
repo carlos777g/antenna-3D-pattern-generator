@@ -42,7 +42,10 @@ describe("reconstruction app", () => {
       .field("provider", "stub")
       .field("reconstructionMethod", "patent")
       .field("plane", "XZ")
-      .attach("image", Buffer.from("fake png"), "input.png");
+      .attach("image", Buffer.from("fake png"), {
+        filename: "input.png",
+        contentType: "image/png",
+      });
 
     expect(response.status).toBe(422);
   });
@@ -55,7 +58,10 @@ describe("reconstruction app", () => {
       .field("provider", "stub")
       .field("reconstructionMethod", "revolution")
       .field("plane", "XY")
-      .attach("image", Buffer.from("fake png"), "input.png");
+      .attach("image", Buffer.from("fake png"), {
+        filename: "input.png",
+        contentType: "image/png",
+      });
 
     expect(response.status).toBe(422);
   });

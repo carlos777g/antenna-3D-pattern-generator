@@ -65,7 +65,10 @@ function validRequest(app: ReturnType<typeof createApp>) {
     .field("polarization", "vertical")
     .field("plane", "XZ")
     .field("reconstructionMethod", "revolution")
-    .attach("image", Buffer.from("fake png"), "input.png");
+    .attach("image", Buffer.from("fake png"), {
+      filename: "input.png",
+      contentType: "image/png",
+    });
 }
 
 describe("POST /api/reconstruction", () => {
@@ -103,6 +106,22 @@ describe("POST /api/reconstruction", () => {
       .field("provider", "stub")
       .field("plane", "XZ")
       .field("reconstructionMethod", "revolution");
+
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects a non-image upload", async () => {
+    const context = await makeApp();
+
+    const response = await request(context.app)
+      .post("/api/reconstruction")
+      .field("provider", "stub")
+      .field("plane", "XZ")
+      .field("reconstructionMethod", "revolution")
+      .attach("image", Buffer.from("not an image"), {
+        filename: "input.txt",
+        contentType: "text/plain",
+      });
 
     expect(response.status).toBe(400);
   });

@@ -14,10 +14,24 @@ import type { AppOptions, PythonRequest } from "../types.js";
 
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+const IMAGE_MIME_TYPES = new Set([
+  "image/gif",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
 function uploadMiddleware(limit: number): RequestHandler {
   return multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: limit, files: 1, fields: 8, parts: 9 },
+    fileFilter: (_request, file, callback) => {
+      if (IMAGE_MIME_TYPES.has(file.mimetype)) {
+        callback(null, true);
+        return;
+      }
+      callback(new multer.MulterError("LIMIT_UNEXPECTED_FILE", file.fieldname));
+    },
   }).single("image");
 }
 
