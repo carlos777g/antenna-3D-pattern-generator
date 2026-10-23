@@ -39,8 +39,10 @@ describe("reconstruction app", () => {
 
     const response = await request(app)
       .post("/api/reconstruction")
+      .field("provider", "stub")
       .field("reconstructionMethod", "patent")
-      .field("plane", "XZ");
+      .field("plane", "XZ")
+      .attach("image", Buffer.from("fake png"), "input.png");
 
     expect(response.status).toBe(422);
   });
@@ -50,8 +52,10 @@ describe("reconstruction app", () => {
 
     const response = await request(app)
       .post("/api/reconstruction")
+      .field("provider", "stub")
       .field("reconstructionMethod", "revolution")
-      .field("plane", "XY");
+      .field("plane", "XY")
+      .attach("image", Buffer.from("fake png"), "input.png");
 
     expect(response.status).toBe(422);
   });

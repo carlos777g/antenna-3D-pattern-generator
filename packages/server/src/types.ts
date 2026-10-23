@@ -30,6 +30,7 @@ export type PythonSessionResult = SessionDocument;
 export interface AppOptions {
   pythonExecutable: string;
   pythonEntryPoint: string;
+  pythonWorkingDirectory?: string;
   sessionsDirectory: string;
   temporaryDirectory: string;
   limits: ProcessLimits;

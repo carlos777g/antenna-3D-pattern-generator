@@ -1,15 +1,35 @@
 # Server (Node.js + Express)
 
-Todavía no está creado. Este paquete contendrá la REST API: validación de
-entradas, persistencia de sesiones y orquestación de llamadas al servicio de
-reconstrucción de Python.
+This package exposes the public REST API. It validates multipart reconstruction
+requests, invokes the Python CLI through a bounded child process, persists one
+session JSON file per UUID, and returns the validated result to the client.
+
+## Development
+
+Install dependencies from the repository root with `pnpm install`, then run:
+
+```bash
+pnpm --filter server test
+pnpm --filter server typecheck
+```
+
+The application factory is `src/app.ts`; it does not start a listener during
+tests. A production entry point should provide explicit values for:
+
+- `pythonExecutable` and `pythonEntryPoint`;
+- `pythonWorkingDirectory` (the reconstruction-service directory);
+- `sessionsDirectory` (`data/sessions`); and
+- `temporaryDirectory` for per-request uploads.
+
+The public endpoints are `POST /api/reconstruction` and
+`GET /api/sessions/:id`.
 
 Consulta el [README.md](../../README.md) raíz para conocer la arquitectura y las
 convenciones de todo el repositorio.
 
 ## Relación con el contrato 3D
 
-El servidor valida y reenvía el bloque `pattern3d`; no calcula geometría ni
-realiza reconstrucciones. La validación utiliza el validador compartido de
-`packages/schema`, por lo que el servidor y el cliente rechazan los mismos
-payloads malformados por las mismas razones.
+The server validates and forwards the `pattern3d` block; it does not calculate
+geometry or reconstruction mathematics. Validation uses the shared validator
+from `packages/schema`, so the server and client reject the same malformed
+payloads for the same reasons.
