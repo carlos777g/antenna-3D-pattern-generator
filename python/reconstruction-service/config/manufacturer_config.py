@@ -55,7 +55,7 @@ MANUFACTURER_CONFIGS = {
             "b_min": 0, "b_max": 80,
         },
         # ring_count: labels -25 / -10 / 5 at 10 dB per ring, center -35
-        "ring_count": 7,
+        "ring_count": 4,
         "max_ring_radius_px": None,
         "center_method": "largest_cluster",
         "hough_min_radius": 20, "hough_max_radius": 110,
