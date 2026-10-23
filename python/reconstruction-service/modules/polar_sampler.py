@@ -49,7 +49,7 @@ def sample_polar(
                         se vuelve a calcular a partir de la máscara del patrón
     db_scale          : calibración radial de dB, consulta la descripción anterior
     angle_offset_deg  : desplazamiento de rotación para que 0 grados apunte a la
-                        dirección correcta de la imagen (derecha / Este por defecto)
+                        dirección correcta de la imagen (arriba / Norte por defecto)
     angle_step_deg    : resolución angular de la salida (1 grado por defecto)
     ray_search_margin_px: píxeles adicionales más allá del radio del anillo
                           exterior para evitar recortar un trazado que lo supere
@@ -78,12 +78,12 @@ def sample_polar(
 
     results = []
     for angle_deg in np.arange(0, 360, angle_step_deg):
-        # angle_offset rota el sistema de coordenadas para que los 0 grados del
-        # llamador se asignen a la dirección correcta de la imagen.
+        # Los ángulos del llamador parten del Norte y crecen en sentido horario;
+        # angle_offset rota esa referencia sobre la imagen.
         effective_angle_rad = np.deg2rad(angle_deg + angle_offset_deg)
 
-        dx = np.cos(effective_angle_rad)
-        dy = -np.sin(effective_angle_rad)  # el eje y está invertido en la imagen
+        dx = np.sin(effective_angle_rad)
+        dy = -np.cos(effective_angle_rad)  # el eje y está invertido en la imagen
 
         magnitude_db = _sample_ray(
             mask, cx, cy, dx, dy,
