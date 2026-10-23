@@ -83,6 +83,8 @@ def process_single_image(
     plane: str,
     output_dir: str | Path = DEFAULT_OUTPUT_DIR,
     debug: bool = False,
+    antenna_type: str | None = None,
+    polarization: str | None = None,
 ) -> dict:
     """
     Ejecuta el pipeline completo de extracción para una imagen de hoja de datos.
@@ -201,6 +203,8 @@ def process_single_image(
         provider=manufacturer,
         plane=plane,
         samples=samples,
+        antenna_type=antenna_type,
+        polarization=polarization,
     )
     debug_json_path = write_extraction_debug_json(
         paths["debug_extraction"],

@@ -36,9 +36,10 @@ def test_payload_top_level_keys_match_the_contract():
         provider="taoglas", plane="XZ", samples=make_samples()
     )
     assert set(payload) == {
-        "sourceType", "plane", "metadata",
+        "schemaVersion", "sourceType", "plane", "metadata",
         "reconstructionMethod", "views", "computed",
     }
+    assert payload["schemaVersion"] == 1
     assert set(payload["metadata"]) == {"provider", "antennaType", "polarization"}
     assert set(payload["computed"]) == {"directivityDb", "efficiency"}
     assert set(payload["views"][0]) == {"plane", "pattern"}

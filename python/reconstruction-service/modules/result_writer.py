@@ -5,6 +5,7 @@ from pathlib import Path
 # El array pattern tiene una resolución fija de 1 grado y cubre 0..359,
 # según docs/data-schema.md.
 EXPECTED_SAMPLE_COUNT = 360
+SCHEMA_VERSION = 1
 
 VALID_PLANES = frozenset({"XY", "XZ", "YZ"})
 
@@ -46,6 +47,7 @@ def build_pattern_payload(
     ]
 
     return {
+        "schemaVersion": SCHEMA_VERSION,
         "sourceType": "image",
         "plane": plane,
         "metadata": {
@@ -65,6 +67,37 @@ def build_pattern_payload(
             "efficiency": None,
         },
     }
+
+
+def build_reconstruction_payload(
+    extracted: dict,
+    reconstruction: dict,
+    reconstruction_method: str,
+) -> dict:
+    """Add a reconstruction result at the contract's camelCase boundary."""
+    if reconstruction_method != "revolution":
+        raise ValueError(
+            f"Unsupported reconstruction method: {reconstruction_method}"
+        )
+
+    magnitude_db = reconstruction["magnitude_db"]
+    if len(magnitude_db) != 181 * EXPECTED_SAMPLE_COUNT:
+        raise ValueError("pattern3d must contain 181 x 360 magnitudes")
+
+    payload = dict(extracted)
+    payload["schemaVersion"] = SCHEMA_VERSION
+    payload["reconstructionMethod"] = reconstruction_method
+    payload["pattern3d"] = {
+        "thetaDeg": {"start": 0, "stop": 180, "stepDeg": 1, "count": 181},
+        "phiDeg": {"start": 0, "stop": 359, "stepDeg": 1, "count": EXPECTED_SAMPLE_COUNT},
+        "magnitudeDb": magnitude_db,
+        "rangeDb": reconstruction["range_db"],
+        "symmetryAssumption": reconstruction["symmetry_assumption"],
+    }
+    payload["diagnostics"] = {
+        "frontBackDifferenceDb": reconstruction["front_back_difference_db"],
+    }
+    return payload
 
 
 def write_pattern_json(

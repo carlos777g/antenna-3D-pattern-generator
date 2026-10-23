@@ -14,6 +14,7 @@ import sys
 
 from pipeline import DEFAULT_OUTPUT_DIR, PROCESSING_QUEUE, run_pipeline
 from modules.result_writer import VALID_PLANES
+from protocol import ProtocolError, process_request, read_request, write_response
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -44,7 +45,26 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Enable debug logging and write intermediate overlay images.",
     )
+    parser.add_argument(
+        "--request-stdin",
+        action="store_true",
+        help="Read one JSON reconstruction request from stdin and write one response.",
+    )
     return parser
+
+
+def run_request_mode() -> int:
+    try:
+        response = process_request(read_request(sys.stdin))
+        write_response(sys.stdout, response)
+        return 0
+    except ProtocolError as error:
+        write_response(sys.stdout, {"error": {"code": "INVALID_REQUEST", "message": str(error)}})
+        return 2
+    except Exception as error:
+        logging.exception("Reconstruction request failed")
+        write_response(sys.stdout, {"error": {"code": "PROCESSING_FAILED", "message": str(error)}})
+        return 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -55,6 +75,11 @@ def main(argv: list[str] | None = None) -> int:
         level=logging.DEBUG if args.debug else logging.INFO,
         format="%(levelname)s %(message)s",
     )
+
+    if args.request_stdin:
+        if args.image or args.manufacturer or args.plane or args.output_dir != str(DEFAULT_OUTPUT_DIR) or args.debug:
+            parser.error("--request-stdin cannot be combined with other processing options")
+        return run_request_mode()
 
     if args.image:
         if not args.manufacturer or not args.plane:

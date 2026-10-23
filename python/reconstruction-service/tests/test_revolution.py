@@ -84,6 +84,16 @@ def test_yz_is_accepted_with_the_same_vertical_mapping():
     assert len(result["magnitude_db"]) == THETA_COUNT * PHI_COUNT
 
 
+def test_contract_float_angles_are_accepted_when_they_are_integer_degrees():
+    session = make_session(lambda _angle: 0.0)
+    for sample in session["views"][0]["pattern"]:
+        sample["angleDeg"] = float(sample["angleDeg"])
+
+    result = reconstruct_revolution(session)
+
+    assert result["range_db"] == {"min": 0.0, "max": 0.0}
+
+
 def test_xy_view_is_rejected():
     with pytest.raises(ValueError, match="vertical"):
         reconstruct_revolution(make_session(lambda _angle: 0.0, plane="XY"))
