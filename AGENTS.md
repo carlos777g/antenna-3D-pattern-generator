@@ -21,7 +21,7 @@ code in this repository.
 packages/client/                 React + Three.js frontend
 packages/server/                 Node.js + Express REST API
 packages/schema/                 (optional) shared data-contract types
-python/reconstruction-service/   FastAPI microservice
+python/reconstruction-service/   Python extraction/reconstruction CLI
 docs/                            data-schema.md, theory.md, validation-plan.md
 data/sessions/{uuid}.json        runtime session storage, gitignored
 ```
@@ -67,16 +67,18 @@ regardless of how much manual verification has happened.
 
 ## Commands
 
-Not yet defined — this repository is still in the scaffolding phase.
-This section will be filled in with real `dev`/`build`/`test` commands
-as each module (`packages/client`, `packages/server`,
-`python/reconstruction-service`) is actually scaffolded. Do not invent
-commands here in the meantime.
+- `pnpm install` — install all workspace dependencies.
+- `pnpm --filter schema test && pnpm --filter schema typecheck` — verify the shared contract.
+- `pnpm --filter server test && pnpm --filter server typecheck` — verify the Node API.
+- `pnpm --filter server dev` — start the Node API on port 3001.
+- `pnpm --filter client test && pnpm --filter client lint && pnpm --filter client typecheck` — verify the frontend.
+- `pnpm --filter client dev` — start the Vite frontend.
+- `python -m pytest python/reconstruction-service/tests -q` — verify the Python service.
 
 ## Current phase
 
 Per the [Implementation Roadmap](./README.md#implementation-roadmap) in
-the root README, the project is in Phase 1: migrating and correcting
-the existing image-processing prototype (`pattern_extractor/`) into
-`python/reconstruction-service`. Known issues in that migration are
-tracked in that module's own documentation once it exists, not here.
+the root README, the project is in Phase 2: the Python extraction pipeline
+and axial revolution path are connected to the Node API and React/Three.js
+frontend. The two-view interpolation method and analytic expression path are
+still future work.

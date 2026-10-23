@@ -11,6 +11,7 @@ Install dependencies from the repository root with `pnpm install`, then run:
 ```bash
 pnpm --filter server test
 pnpm --filter server typecheck
+pnpm --filter server dev
 ```
 
 The application factory is `src/app.ts`; it does not start a listener during

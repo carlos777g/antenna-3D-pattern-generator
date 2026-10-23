@@ -4,10 +4,10 @@ Herramienta CLI que extrae patrones de radiación polares 2D de imágenes de hoj
 de datos de antenas y los escribe en el contrato JSON unificado definido en
 [`docs/data-schema.md`](../../docs/data-schema.md).
 
-Esta es la Fase 1 del módulo. Es únicamente un extractor de línea de comandos:
-deliberadamente todavía **no hay una aplicación FastAPI, Dockerfile,
-reconstrucción de malla 3D ni ruta de expresiones analíticas**. Llegarán en una
-fase posterior; no es necesario buscarlos aquí.
+El módulo conserva su CLI para pruebas manuales y ahora también puede ejecutar
+la reconstrucción `revolution`. Node lo invoca con `--request-stdin` para el
+flujo HTTP; no hay una aplicación FastAPI aquí. Python devuelve la cuadrícula
+contractual `pattern3d`, mientras que Three.js crea la malla visual.
 
 Consulta el [README.md](../../README.md) raíz para conocer la arquitectura
 general. El diseño interno del pipeline está en
@@ -49,6 +49,20 @@ píxeles, por lo que debe declararse, ya sea en la línea de comandos o en
 `PROCESSING_QUEUE`, dentro de `pipeline.py`.
 
 `--output-dir` cambia la ubicación de los resultados (por defecto `output/`).
+
+### Protocolo para Node
+
+El modo estructurado recibe una solicitud JSON por stdin y devuelve exactamente
+una respuesta JSON por stdout. Los logs se escriben en stderr:
+
+```bash
+printf '%s\n' '{"imagePath":"datasheets/rf-elements-1.png","provider":"rf_elements","plane":"XZ","reconstructionMethod":"revolution"}' \
+  | python main.py --request-stdin
+```
+
+La vista `revolution` debe ser vertical (`XZ` o `YZ`). El resultado contiene
+181 filas theta por 360 columnas phi, `symmetryAssumption: "axial"` y el
+diagnóstico `frontBackDifferenceDb`.
 
 **Las rutas relativas se resuelven respecto a este directorio del servicio, no
 respecto a tu directorio de trabajo.** `python /path/to/main.py` funciona desde
@@ -101,14 +115,15 @@ output/
 
 ```json
 {
-  "sourceType": "image",
+    "schemaVersion": 1,
+    "sourceType": "image",
   "plane": "XZ",
   "metadata": { "provider": "taoglas", "antennaType": null, "polarization": null },
-  "reconstructionMethod": null,
+    "reconstructionMethod": null,
   "views": [
     { "plane": "XZ", "pattern": [ { "angleDeg": 0.0, "magnitudeDb": -16.4 } ] }
   ],
-  "computed": { "directivityDb": null, "efficiency": null }
+    "computed": { "directivityDb": null, "efficiency": null }
 }
 ```
 

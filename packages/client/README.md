@@ -71,3 +71,7 @@ pnpm --filter client dev
 pnpm --filter client test
 pnpm --filter client build
 ```
+
+Durante el desarrollo, Vite reenvía `/api` a `http://localhost:3001`. Inicia
+el servidor Node en otra terminal con `pnpm --filter server dev` antes de enviar
+una imagen desde el formulario.

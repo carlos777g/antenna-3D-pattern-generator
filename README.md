@@ -64,9 +64,8 @@ Browser (React + Three.js)
         v
 Node.js REST API (Express)  --- validates input, orchestrates flow, persists JSON
         |
-        v  (internal HTTP)
-Python microservice (FastAPI)  --- image processing, analytic evaluation,
-                                    interpolation, mesh generation, metrics
+        v  (bounded child process, JSON stdin/stdout)
+Python reconstruction CLI  --- image processing and reconstruction mathematics
 ```
 
 ### Flujo de solicitudes
@@ -74,17 +73,16 @@ Python microservice (FastAPI)  --- image processing, analytic evaluation,
 1. Client submits input (PNG image(s) or analytic expression) plus metadata
    (`provider`, `antennaType`, `polarization`, `plane`, `reconstructionMethod`).
 2. Node API validates structure, file type/size, and metadata consistency.
-3. Node API persists the normalized input as an independent session JSON file.
-4. Node API calls the Python service (internal HTTP) with the session data.
-5. Python service performs image feature extraction (image source) or
+3. Node API stores the upload in a temporary per-request directory.
+4. Node API invokes Python with one JSON request over stdin.
+5. Python CLI performs image feature extraction (image source) or
    sandboxed expression evaluation (analytic source), producing angular
    pattern pairs (`angleDeg`, `magnitudeDb`).
-6. Python service applies the selected reconstruction method to generate a
-   uniform spherical mesh (`{x, y, z, magnitudeDb}` per vertex).
-7. Python service computes optional metrics (`directivityDb`, `efficiency`)
-   when metadata supports it, and returns the full result to Node.
-8. Node API persists the result and returns it to the client.
-9. Client renders the mesh via Three.js (WebGL), supporting rotation, zoom,
+6. Python applies the selected reconstruction method and returns a `pattern3d`
+   spherical grid over stdout; it does not emit renderer vertices.
+7. Node validates and persists the result as `data/sessions/{uuid}.json`.
+8. Node returns the session document to the client.
+9. Client converts `pattern3d` into a mesh via Three.js (WebGL), supporting rotation, zoom,
    and perspective changes.
 10. Client can export the current view as PNG or the mesh as JSON.
 11. For validation runs, a separate comparison pipeline computes MSE and
@@ -99,7 +97,7 @@ Python microservice (FastAPI)  --- image processing, analytic evaluation,
 | Session persistence, REST contract with the client | Node API |
 | PNG parsing / polar pattern extraction | Python service |
 | Analytic expression parsing and evaluation | Python service |
-| Interpolation, mesh generation | Python service |
+| Interpolation and `pattern3d` generation | Python service |
 | Directivity / efficiency computation | Python service |
 | Comparison metrics (MSE, angular deviation) | Python service |
 | 3D rendering, camera controls | React client (Three.js) |
@@ -112,7 +110,7 @@ Python microservice (FastAPI)  --- image processing, analytic evaluation,
 | 3D rendering | Three.js (WebGL) | Renderizado acelerado por GPU que mantiene la interactividad en mallas esféricas medianas sin una GPU dedicada. Ofrece control de bajo nivel sobre `BufferGeometry` y shaders personalizados para mapear magnitudes a colores. |
 | UI framework | React + TypeScript | Arquitectura basada en componentes que se integra con el ciclo de renderizado de Three.js y mantiene desacoplados los módulos de entrada, visualización y exportación (RNF-06). TypeScript es obligatorio para evitar desviaciones del contrato. |
 | API layer | Node.js + Express + TypeScript | Capa de orquestación ligera: valida entradas, persiste sesiones y mantiene el contrato REST con el cliente. Deliberadamente no realiza cálculos numéricos. |
-| Numerical/image processing | Python (FastAPI) + NumPy/SciPy/OpenCV | Expresividad matemática y bibliotecas científicas maduras para extracción de características, interpolación y generación de mallas. Se expone como microservicio HTTP interno para mantener aislado y comprobable el stack numérico. |
+| Numerical/image processing | Python CLI + NumPy/SciPy/OpenCV | Expresividad matemática y bibliotecas científicas maduras para extracción y reconstrucción. Node lo invoca con un protocolo JSON por stdin/stdout, sin duplicar la matemática. |
 | Storage | Independent JSON files on disk | Se ajusta al alcance actual, sin necesidades de consulta más allá de recuperar por session id. El schema puede migrarse a un almacén NoSQL si crecen las necesidades. |
 | Package manager | pnpm (workspaces) | Un único gestor para `client` y `server`; este repositorio no usa lockfiles de npm/yarn. |
 | Containerization | Docker per module + root `docker-compose.yml` | Aísla las dependencias de ejecución de cada módulo y evita diferencias entre plataformas. Un `Dockerfile` construye una sola imagen; `docker-compose.yml` coordina `client`, `server` y `reconstruction-service`. |
