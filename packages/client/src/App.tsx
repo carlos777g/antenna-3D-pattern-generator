@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Pattern3d } from "schema";
 import { DEFAULT_FLOOR_DB } from "./core/radiusMapping";
-import { loadPattern3d } from "./core/patternService";
 import { GeometryBuilder } from "./core/GeometryBuilder";
 import { buildMeshExport } from "./core/meshExport";
+import {
+  submitReconstruction,
+  type ReconstructionInput,
+} from "./core/reconstructionService";
 import { useThreeScene } from "./hooks/useThreeScene";
 import { Viewport } from "./components/Viewport";
 import { ControlPanel } from "./components/ControlPanel";
 import { ExportButtons } from "./components/ExportButtons";
+import { ReconstructionForm } from "./components/ReconstructionForm";
 
 function download(filename: string, href: string): void {
   const anchor = document.createElement("a");
@@ -24,7 +28,9 @@ function download(filename: string, href: string): void {
 export default function App() {
   const [pattern, setPattern] = useState<Pattern3d | null>(null);
   const [floorDb, setFloorDb] = useState(DEFAULT_FLOOR_DB);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [frontBackDifferenceDb, setFrontBackDifferenceDb] = useState<number | null>(null);
+  const [requestLoading, setRequestLoading] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { error: renderError, sceneRef } = useThreeScene(
@@ -33,11 +39,21 @@ export default function App() {
     floorDb,
   );
 
-  useEffect(() => {
-    loadPattern3d()
-      .then(setPattern)
-      .catch((caught: unknown) => setLoadError(String(caught)));
-  }, []);
+  const handleReconstruction = async (input: ReconstructionInput) => {
+    setRequestLoading(true);
+    setRequestError(null);
+    try {
+      const session = await submitReconstruction(input);
+      setPattern(session.pattern3d ?? null);
+      setFrontBackDifferenceDb(session.diagnostics?.frontBackDifferenceDb ?? null);
+    } catch (caught) {
+      setRequestError(String(caught));
+      setPattern(null);
+      setFrontBackDifferenceDb(null);
+    } finally {
+      setRequestLoading(false);
+    }
+  };
 
   const handleSnapshot = () => {
     const manager = sceneRef.current;
@@ -66,8 +82,14 @@ export default function App() {
         onFloorChange={setFloorDb}
         symmetryAssumption={pattern?.symmetryAssumption ?? null}
         rangeDb={pattern?.rangeDb ?? null}
-        error={loadError}
+        frontBackDifferenceDb={frontBackDifferenceDb}
+        error={renderError}
       >
+        <ReconstructionForm
+          onSubmit={handleReconstruction}
+          loading={requestLoading}
+          error={requestError}
+        />
         <ExportButtons
           onSnapshot={handleSnapshot}
           onMeshJson={handleMeshJson}

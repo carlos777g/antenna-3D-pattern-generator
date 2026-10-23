@@ -10,6 +10,7 @@ export function ControlPanel({
   onFloorChange,
   symmetryAssumption,
   rangeDb,
+  frontBackDifferenceDb,
   error,
   children,
 }: {
@@ -17,6 +18,7 @@ export function ControlPanel({
   onFloorChange: (value: number) => void;
   symmetryAssumption: "axial" | "none" | null;
   rangeDb: { min: number; max: number } | null;
+  frontBackDifferenceDb: number | null;
   error: string | null;
   children?: ReactNode;
 }) {
@@ -54,6 +56,12 @@ export function ControlPanel({
         <p className="text-[11px] text-[#ffcc66] border border-[#5a4a20] p-2">
           Reconstructed under an axial symmetry assumption. This is a
           simplification, not an equivalent-accuracy result.
+        </p>
+      )}
+
+      {frontBackDifferenceDb !== null && (
+        <p className="text-[11px] text-[#aaa]">
+          Front/back disagreement: {frontBackDifferenceDb.toFixed(2)} dB
         </p>
       )}
 
