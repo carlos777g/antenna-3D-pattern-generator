@@ -59,7 +59,7 @@ what `modules/polar_sampler.sample_polar` actually computes
 (counter-clockwise from image East). A direction key must be added
 alongside the offset, and all five calibrated manufacturers must be
 re-verified against their source PNG by re-plotting the emitted pattern,
-per the calibration-honesty rule in the module's `CLAUDE.md` — not by
+per the calibration-honesty rule in the module's `AGENTS.md` — not by
 reading a coverage figure.
 
 ### D2. Internal frame: the contract frame, elevation only inside the patent kernel
@@ -72,7 +72,7 @@ elevation appears in exactly one place: a named helper,
 `elevation_from_polar(theta) = 90 - theta`, used inside the patent kernel
 so that the formulas can be transcribed from `theory.md` verbatim, with
 the variable names (`gv`, `gh`, `G_R`, `W`, `G_new`) that the module's
-`CLAUDE.md` requires.
+`AGENTS.md` requires.
 
 ### D3. Strict input gate, no repair
 
@@ -85,7 +85,7 @@ recalibrating the manufacturer.
 This was chosen over tolerant repair because a reconstruction that mixes
 extracted data with data it invented makes CP-07's validation metrics
 meaningless: they would measure the repair as much as the method. It is
-also the position the module's `CLAUDE.md` already takes on extraction
+also the position the module's `AGENTS.md` already takes on extraction
 ("a coverage number is not a correctness proof").
 
 Known consequence, measured against the JSON currently in
@@ -137,7 +137,7 @@ and reports `max |delta dB|` between the two profiles as a diagnostic.
 Rationale: when the antenna really is axially symmetric the two profiles
 coincide and the mean is exact; when it is not, their discrepancy is a
 direct measurement of how badly the symmetry assumption is being
-violated. That is precisely the number the module's `CLAUDE.md` asks to
+violated. That is precisely the number the module's `AGENTS.md` asks to
 accompany a `revolution` result, and it is more informative than the
 label alone. Sweeping only the front profile would discard half the
 extracted data for no gain.
@@ -250,7 +250,7 @@ python/reconstruction-service/
 
 Each module is one pipeline step exposing pure functions over NumPy
 arrays: no global state, no config reads, no disk access. This mirrors
-the shape the module's `CLAUDE.md` already mandates, and the
+the shape the module's `AGENTS.md` already mandates, and the
 `reconstruction_pipeline.py` / `reconstruct.py` split mirrors the
 existing `pipeline.py` / `main.py` split, so everything a test needs to
 call lives in the pipeline and the shell holds no logic.
@@ -351,12 +351,12 @@ tested directly.
 The expression is parsed with `ast.parse`, which parses without
 executing, and walked by a visitor with an explicit node allow-list.
 `eval`, `exec` and `compile` are never reached, per RNF-09 and both
-`CLAUDE.md` files.
+`AGENTS.md` files.
 
 Permitted: numeric `Constant`; `Name` restricted to `theta`, `phi`, `pi`;
 `BinOp` limited to `+ - * / **`; `UnaryOp` limited to unary plus and
 minus; `Call` restricted to `sin`, `cos`, `exp`, `pow`, `abs` — the
-allow-list named in the root `CLAUDE.md`. Every other node type raises.
+allow-list named in the root `AGENTS.md`. Every other node type raises.
 Expression length is bounded by `MAX_EXPRESSION_CHARS` and AST depth by
 `MAX_AST_DEPTH`.
 
@@ -412,7 +412,7 @@ rest.
 
 ## 9. Named constants
 
-Per the module's `CLAUDE.md`, none of these may appear inline. Each is
+Per the module's `AGENTS.md`, none of these may appear inline. Each is
 declared at module level with a comment explaining the measurement or
 reasoning behind its value.
 
@@ -451,7 +451,7 @@ constraints, not a stylistic preference.
    `revolution`, `analytic`, `patent`; then `pattern3d_writer`.
 
 Step 3 is what unblocks the `patent` method: until the angular convention
-is closed and the manufacturers are re-verified, the module's `CLAUDE.md`
+is closed and the manufacturers are re-verified, the module's `AGENTS.md`
 forbids starting it. `revolution` and the analytic path are not blocked
 by it.
 
@@ -459,7 +459,7 @@ by it.
 
 Synthetic fixtures in the style of `tests/conftest.py`, plus the real
 extraction JSON pinned as regression fixtures. Every formula in
-`theory.md` gets a test, as the module's `CLAUDE.md` requires. The ones
+`theory.md` gets a test, as the module's `AGENTS.md` requires. The ones
 that carry the most weight:
 
 - **Patent boundary anchors.** At `psi = 0` the result equals

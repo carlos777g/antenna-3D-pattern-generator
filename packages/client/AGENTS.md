@@ -1,6 +1,6 @@
-# CLAUDE.md — packages/client
+# AGENTS.md — packages/client
 
-Additive to the root [CLAUDE.md](../../CLAUDE.md); must not contradict
+Additive to the root [AGENTS.md](../../AGENTS.md); must not contradict
 it. Read [README.md](./README.md) for the render pipeline before
 changing anything in `src/core`.
 

@@ -1,7 +1,7 @@
-# CLAUDE.md — python/reconstruction-service
+# AGENTS.md — python/reconstruction-service
 
 Conventions for writing code in this module. Additive to the root
-[CLAUDE.md](../../CLAUDE.md), which still applies in full and takes precedence.
+[AGENTS.md](../../AGENTS.md), which still applies in full and takes precedence.
 Human-facing usage, setup, and the calibration workflow live in
 [README.md](./README.md); this file is conventions only.
 
@@ -80,7 +80,7 @@ directory.
 
 ## Testing
 
-Every new module needs a test in `tests/`. Per the root CLAUDE.md, a module
+Every new module needs a test in `tests/`. Per the root AGENTS.md, a module
 without real assertions is not done, no matter how much manual verification has
 happened.
 

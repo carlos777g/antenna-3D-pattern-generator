@@ -99,7 +99,7 @@ This matches the convention already used by `docs/theory.md` and by the
   explicitly so consumers read it rather than hardcoding the
   assumption.
 - **`symmetryAssumption`.** `"axial"` for `revolution`, `"none"` for
-  `patent`. It exists because `python/reconstruction-service/CLAUDE.md`
+  `patent`. It exists because `python/reconstruction-service/AGENTS.md`
   requires `revolution` results to be labeled with their symmetry
   assumption wherever they are surfaced — the client cannot label what
   the payload does not carry.
@@ -168,7 +168,7 @@ rejects the payload rather than guessing.
 
 ## Documentation changes
 
-The root `CLAUDE.md` requires a schema change to be made in
+The root `AGENTS.md` requires a schema change to be made in
 `docs/data-schema.md` first and propagated afterwards, so the order
 below is binding.
 
@@ -183,7 +183,7 @@ below is binding.
 3. **`packages/client/README.md`** — module scope, render pipeline, the
    dB-to-radius mapping, the RF-07 and RF-08 exports, and setup. The
    file is currently a Vite placeholder.
-4. **`packages/client/CLAUDE.md`** — module conventions: strict
+4. **`packages/client/AGENTS.md`** — module conventions: strict
    TypeScript and English, the module boundaries of D5, no mathematics
    in components, the dB arithmetic prohibition, `Uint32` indices,
    geometry in Z-up with the rotation applied on the container, and the
@@ -193,7 +193,7 @@ below is binding.
    contract types.
 6. **`packages/server/README.md`** — one paragraph stating that the
    server validates and forwards `pattern3d` and computes no geometry.
-7. **`python/reconstruction-service/CLAUDE.md`** — one line in the
+7. **`python/reconstruction-service/AGENTS.md`** — one line in the
    existing forward-looking phase 2 section, naming `pattern3d` as the
    mandatory output shape. Without it, the producer of the data has no
    contract to emit against.
@@ -218,13 +218,13 @@ tested with Vitest, without WebGL:
 `SceneManager` is deliberately kept thin because it cannot be unit
 tested without a GPU.
 
-This satisfies the root `CLAUDE.md` rule that a module without a
+This satisfies the root `AGENTS.md` rule that a module without a
 `tests/` directory containing real assertions is not done.
 
 ## Known deviations to resolve in implementation
 
 The current `packages/client` prototype is JavaScript with Spanish
-comments, which violates two hard constraints of the root `CLAUDE.md`
+comments, which violates two hard constraints of the root `AGENTS.md`
 (strict TypeScript in `packages/client`, and English-only identifiers
 and comments). Migrating the prototype to TypeScript and translating its
 comments is step 1 of the client implementation plan, ahead of any work

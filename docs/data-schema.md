@@ -60,7 +60,7 @@ alongside `views` in the same session document.
 - **`symmetryAssumption`.** `"axial"` for `revolution`, `"none"` for
   `patent`. It exists so a consumer can label a `revolution` result with
   its simplifying assumption, as required by
-  `python/reconstruction-service/CLAUDE.md`.
+  `python/reconstruction-service/AGENTS.md`.
 
 The contract deliberately carries no `x`/`y`/`z`, no index buffer, no
 colours and no radii. Those are derived by the renderer, because the

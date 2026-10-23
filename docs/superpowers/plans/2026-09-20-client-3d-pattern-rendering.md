@@ -27,16 +27,16 @@
 
 ### Task 1: Land the `pattern3d` contract in documentation
 
-No code. The root `CLAUDE.md` requires the schema to change in `docs/data-schema.md` before anything else reads it, so this task gates every task that follows.
+No code. The root `AGENTS.md` requires the schema to change in `docs/data-schema.md` before anything else reads it, so this task gates every task that follows.
 
 **Files:**
 - Modify: `docs/data-schema.md`
 - Modify: `README.md` (Unified Data Contract section)
 - Modify: `packages/client/README.md` (currently the Vite placeholder)
-- Modify: `packages/client/CLAUDE.md` (currently empty)
+- Modify: `packages/client/AGENTS.md` (currently empty)
 - Modify: `packages/schema/README.md`
 - Modify: `packages/server/README.md`
-- Modify: `python/reconstruction-service/CLAUDE.md`
+- Modify: `python/reconstruction-service/AGENTS.md`
 - Modify: `python/reconstruction-service/README.md`
 
 **Interfaces:**
@@ -94,7 +94,7 @@ alongside `views` in the same session document.
 - **`symmetryAssumption`.** `"axial"` for `revolution`, `"none"` for
   `patent`. It exists so a consumer can label a `revolution` result with
   its simplifying assumption, as required by
-  `python/reconstruction-service/CLAUDE.md`.
+  `python/reconstruction-service/AGENTS.md`.
 
 The contract deliberately carries no `x`/`y`/`z`, no index buffer, no
 colours and no radii. Those are derived by the renderer, because the
@@ -205,14 +205,14 @@ pnpm --filter client build
 ```
 ````
 
-- [ ] **Step 5: Write `packages/client/CLAUDE.md`**
+- [ ] **Step 5: Write `packages/client/AGENTS.md`**
 
 Replace the whole file:
 
 ````markdown
-# CLAUDE.md — packages/client
+# AGENTS.md — packages/client
 
-Additive to the root [CLAUDE.md](../../CLAUDE.md); must not contradict
+Additive to the root [AGENTS.md](../../AGENTS.md); must not contradict
 it. Read [README.md](./README.md) for the render pipeline before
 changing anything in `src/core`.
 
@@ -317,7 +317,7 @@ malformed payloads for the same reasons.
 
 - [ ] **Step 8: Give the Python service its output target**
 
-In `python/reconstruction-service/CLAUDE.md`, in the "3D reconstruction algorithms (not yet implemented)" section, add to the "Hard constraints once that work starts" list:
+In `python/reconstruction-service/AGENTS.md`, in the "3D reconstruction algorithms (not yet implemented)" section, add to the "Hard constraints once that work starts" list:
 
 ```markdown
 - **Emit the `pattern3d` block defined in `docs/data-schema.md`** — a
@@ -338,9 +338,9 @@ Run:
 
 ```bash
 cd /home/car/proyectos/antenna-3D-pattern-generator
-grep -rn "packages/api\|packages/web" README.md CLAUDE.md docs/*.md packages/*/README.md packages/*/CLAUDE.md
+grep -rn "packages/api\|packages/web" README.md AGENTS.md docs/*.md packages/*/README.md packages/*/AGENTS.md
 grep -rn "0-360\|0–360" README.md docs/data-schema.md python/reconstruction-service/README.md
-grep -c "pattern3d" docs/data-schema.md README.md packages/client/README.md packages/client/CLAUDE.md
+grep -c "pattern3d" docs/data-schema.md README.md packages/client/README.md packages/client/AGENTS.md
 ```
 
 Expected: the first two greps print nothing; the third prints a non-zero count for each of the four files.
@@ -348,7 +348,7 @@ Expected: the first two greps print nothing; the third prints a non-zero count f
 - [ ] **Step 11: Commit**
 
 ```bash
-git add docs/data-schema.md README.md packages/client/README.md packages/client/CLAUDE.md packages/schema/README.md packages/server/README.md python/reconstruction-service/CLAUDE.md python/reconstruction-service/README.md
+git add docs/data-schema.md README.md packages/client/README.md packages/client/AGENTS.md packages/schema/README.md packages/server/README.md python/reconstruction-service/AGENTS.md python/reconstruction-service/README.md
 git commit -m "docs(schema): define the pattern3d 3D contract and propagate it"
 ```
 

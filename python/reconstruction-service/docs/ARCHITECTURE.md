@@ -242,7 +242,7 @@ python/reconstruction-service/
     pytest.ini
     requirements.txt            runtime deps (opencv-python, numpy)
     requirements-dev.txt        adds pytest
-    CLAUDE.md
+    AGENTS.md
     README.md
     config/
         __init__.py

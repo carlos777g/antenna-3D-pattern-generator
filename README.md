@@ -140,7 +140,7 @@ requiring Docker (or the module's native toolchain) for local development.
 ```
 /
 ├── README.md                    # this file — project-level overview
-├── CLAUDE.md                    # repo-wide conventions for Claude Code
+├── AGENTS.md                    # repo-wide conventions for coding agents
 ├── pnpm-workspace.yaml          # packages: ["packages/*"]
 ├── package.json
 ├── docker-compose.yml           # orchestrates client, server, python service
@@ -148,18 +148,18 @@ requiring Docker (or the module's native toolchain) for local development.
 │   ├── client/                  # React + Three.js frontend
 │   │   ├── Dockerfile
 │   │   ├── README.md
-│   │   └── CLAUDE.md
+│   │   └── AGENTS.md
 │   ├── server/                  # Node.js + Express REST API
 │   │   ├── Dockerfile
 │   │   ├── README.md
-│   │   └── CLAUDE.md
+│   │   └── AGENTS.md
 │   └── schema/                  # (optional) shared data-contract types,
 │                                 # imported by both client and server
 ├── python/
 │   └── reconstruction-service/  # FastAPI microservice
 │       ├── Dockerfile
 │       ├── README.md
-│       └── CLAUDE.md
+│       └── AGENTS.md
 ├── docs/
 │   ├── data-schema.md           # unified JSON contract, versioned
 │   ├── theory.md                 # theoretical foundation of reconstruction
@@ -319,7 +319,7 @@ Las fuentes completas de datos de prueba y los umbrales de aprobación/fallo se 
 ## Hoja de ruta de implementación
 
 Development proceeds module by module. Each module gets its own README.md
-and CLAUDE.md once work on it begins.
+and AGENTS.md once work on it begins.
 
 1. **Python image processing module** (`python/reconstruction-service`,
    image path): PNG ingestion, polar pattern extraction, output as the
@@ -340,11 +340,11 @@ and CLAUDE.md once work on it begins.
 - **Root `README.md`** (this file): project-level architecture, data
   contract, and cross-module decisions. Changes here require review, since
   every module depends on it.
-- **Root `CLAUDE.md`**: repo-wide conventions for Claude Code (coding
+- **Root `AGENTS.md`**: repo-wide conventions for coding agents (coding
   standards, workspace commands, how modules are expected to interact).
 - **Per-module `README.md`**: scope, setup, and usage specific to that
   module (e.g., `python/reconstruction-service/README.md` documents the
   image-processing pipeline in isolation).
-- **Per-module `CLAUDE.md`**: module-specific conventions Claude Code should
+- **Per-module `AGENTS.md`**: module-specific conventions coding agents should
   follow when working inside that package; these are additive to, and must
-  not contradict, the root `CLAUDE.md`.
+  not contradict, the root `AGENTS.md`.

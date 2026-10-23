@@ -1,9 +1,9 @@
-# CLAUDE.md
+# AGENTS.md
 
-Repository-wide instructions for Claude Code. Module-specific
-instructions live in each module's own `CLAUDE.md`
-(`packages/client/CLAUDE.md`, `packages/server/CLAUDE.md`,
-`python/reconstruction-service/CLAUDE.md`) and are additive to this
+Repository-wide instructions for coding agents. Module-specific
+instructions live in each module's own `AGENTS.md`
+(`packages/client/AGENTS.md`, `packages/server/AGENTS.md`,
+`python/reconstruction-service/AGENTS.md`) and are additive to this
 file — they must not contradict it.
 
 ## Project

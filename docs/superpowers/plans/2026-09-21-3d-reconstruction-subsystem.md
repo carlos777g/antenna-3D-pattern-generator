@@ -33,7 +33,7 @@ here are gate regressions that pin the files exactly as they are today.
 ## Global Constraints
 
 Every task's requirements implicitly include these. Values are copied from
-the root `CLAUDE.md`, `python/reconstruction-service/CLAUDE.md`, and the spec.
+the root `AGENTS.md`, `python/reconstruction-service/AGENTS.md`, and the spec.
 
 - **English only.** All code, identifiers, comments, and documentation. No
   Spanish anywhere, including in scratch or debug code.
@@ -2256,7 +2256,7 @@ from reconstruction.pattern3d_writer import (
 
 SYMMETRY_ASSUMPTION = "none"
 
-# The allow-list named in the root CLAUDE.md. Nothing is added without
+# The allow-list named in the root AGENTS.md. Nothing is added without
 # revisiting RNF-09: every entry is a pure numeric function with no access to
 # the runtime, the filesystem or the network.
 ALLOWED_FUNCTIONS = {
