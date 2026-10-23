@@ -42,6 +42,10 @@ export interface Pattern3d {
   symmetryAssumption: SymmetryAssumption;
 }
 
+export interface ReconstructionDiagnostics {
+  frontBackDifferenceDb: number | null;
+}
+
 export interface SessionDocument {
   schemaVersion: 1;
   sourceType: SourceType;
@@ -55,6 +59,8 @@ export interface SessionDocument {
   views: PatternView[];
   /** Absent until reconstruction has run. */
   pattern3d?: Pattern3d;
+  /** Present when a reconstruction method reports algorithm diagnostics. */
+  diagnostics?: ReconstructionDiagnostics;
   computed: {
     directivityDb: number | null;
     efficiency: number | null;

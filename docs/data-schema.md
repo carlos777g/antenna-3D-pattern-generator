@@ -32,6 +32,9 @@ alongside `views` in the same session document.
   "magnitudeDb": [0.0, -0.1, "... 65160 values ..."],
   "rangeDb": { "min": -38.4, "max": 0.0 },
   "symmetryAssumption": "axial"
+},
+"diagnostics": {
+  "frontBackDifferenceDb": 2.5
 }
 ```
 
@@ -61,6 +64,10 @@ alongside `views` in the same session document.
   `patent`. It exists so a consumer can label a `revolution` result with
   its simplifying assumption, as required by
   `python/reconstruction-service/AGENTS.md`.
+- **`diagnostics`.** Optional method-specific measurements. The revolution
+  method reports `frontBackDifferenceDb`, the maximum dB disagreement between
+  the two vertical profiles before their linear-gain average. It does not
+  change the axial output grid.
 
 The contract deliberately carries no `x`/`y`/`z`, no index buffer, no
 colours and no radii. Those are derived by the renderer, because the
