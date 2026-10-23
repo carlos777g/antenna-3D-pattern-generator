@@ -84,24 +84,25 @@ def test_blank_mask_yields_360_nulls(blank_mask):
     assert coverage_ratio(samples) == 0.0
 
 
-def test_angle_offset_rotates_the_reading():
+def test_angles_use_north_as_zero_and_offset_rotates_clockwise():
     """
-    A single-lobe mask along +x must move by exactly the applied offset.
+    A single-lobe mask pointing East is at 90 degrees from North.
     """
     size = 301
     cx, cy = 150, 150
     mask = np.zeros((size, size), dtype=np.uint8)
-    # A thin wedge pointing right (+x, image row cy), 60 px long.
-    mask[cy - 1:cy + 2, cx:cx + 60] = 255
+    # A thin wedge pointing right (+x, image row cy), away from the center so
+    # the neighbourhood tolerance cannot make perpendicular rays hit it.
+    mask[cy - 1:cy + 2, cx + 30:cx + 60] = 255
 
     without = sample_polar(mask, (cx, cy), 100, DB_SCALE, angle_offset_deg=0)
     with_offset = sample_polar(mask, (cx, cy), 100, DB_SCALE, angle_offset_deg=90)
 
-    # 0 deg reads the wedge when there is no offset.
-    assert without[0]["magnitude_db"] is not None
-    # With +90 deg offset, the ray that reads the wedge is the one at 270 deg.
-    assert with_offset[270]["magnitude_db"] is not None
-    assert with_offset[0]["magnitude_db"] != without[0]["magnitude_db"]
+    # Without an offset, 90 deg (clockwise from North) reads the East wedge.
+    assert without[90]["magnitude_db"] is not None
+    assert without[0]["magnitude_db"] != without[90]["magnitude_db"]
+    # A +90 deg image offset makes angle 0 read the East wedge.
+    assert with_offset[0]["magnitude_db"] is not None
 
 
 def test_magnitude_saturates_instead_of_extrapolating():
