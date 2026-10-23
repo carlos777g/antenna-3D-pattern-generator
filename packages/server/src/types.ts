@@ -1,8 +1,31 @@
+import type { SessionDocument } from "schema";
+
 export interface ProcessLimits {
   uploadBytes: number;
   pythonOutputBytes: number;
   pythonTimeoutMs: number;
 }
+
+export interface PythonRequest {
+  imagePath: string;
+  provider: string;
+  antennaType?: string;
+  polarization?: string;
+  plane: "XZ" | "YZ";
+  reconstructionMethod: "revolution";
+  outputDir?: string;
+  [key: string]: unknown;
+}
+
+export interface PythonRunnerOptions {
+  pythonExecutable: string;
+  pythonEntryPoint: string;
+  timeoutMs: number;
+  maxOutputBytes: number;
+  cwd?: string;
+}
+
+export type PythonSessionResult = SessionDocument;
 
 export interface AppOptions {
   pythonExecutable: string;
