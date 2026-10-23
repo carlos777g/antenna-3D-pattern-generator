@@ -19,13 +19,20 @@ def _samples_by_angle(view: dict) -> dict[int, float]:
     for sample in samples:
         angle = sample.get("angleDeg")
         magnitude = sample.get("magnitudeDb")
-        if not isinstance(angle, int) or angle not in range(PHI_COUNT):
+        if (
+            isinstance(angle, bool)
+            or not isinstance(angle, (int, float))
+            or not math.isfinite(angle)
+            or not float(angle).is_integer()
+            or int(angle) not in range(PHI_COUNT)
+        ):
             raise ValueError("revolution angles must cover integer degrees 0..359")
         if not isinstance(magnitude, (int, float)) or not math.isfinite(magnitude):
             raise ValueError("revolution magnitudes must be finite numbers")
-        if angle in values:
-            raise ValueError(f"revolution angle {angle} is duplicated")
-        values[angle] = float(magnitude)
+        angle_int = int(angle)
+        if angle_int in values:
+            raise ValueError(f"revolution angle {angle_int} is duplicated")
+        values[angle_int] = float(magnitude)
 
     if len(values) != PHI_COUNT:
         raise ValueError("revolution angles must cover every degree 0..359")
