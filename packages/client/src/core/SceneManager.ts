@@ -18,6 +18,7 @@ export class SceneManager {
   private camera: THREE.PerspectiveCamera;
   renderer: THREE.WebGLRenderer;
   private frame: THREE.Group;
+  private axisLabels: THREE.Sprite[];
   private patternMesh: THREE.Mesh | null;
   private controls: OrbitControls;
   private animId: number | null;
@@ -55,9 +56,6 @@ export class SceneManager {
     dirLight.position.set(5, 5, 5);
     this.scene.add(dirLight);
 
-    // Axes helper (X = red, Y = green, Z = blue)
-    this.scene.add(new THREE.AxesHelper(2));
-
     // The renderer is Y-up; the contract is the physical antenna frame, which
     // is Z-up. Rotating -90 degrees about X maps (x, y, z) to (x, z, -y), so
     // antenna +Z appears as renderer +Y. Applying it here, on a container,
@@ -65,6 +63,15 @@ export class SceneManager {
     this.frame = new THREE.Group();
     this.frame.rotation.x = -Math.PI / 2;
     this.scene.add(this.frame);
+
+    // Axes and labels share the physical antenna frame (X = red, Y = green,
+    // Z = blue), so their directions remain meaningful while the camera orbits.
+    this.frame.add(new THREE.AxesHelper(2));
+    this.axisLabels = [
+      this.addAxisLabel("X", 0xff3333, new THREE.Vector3(2.15, 0, 0)),
+      this.addAxisLabel("Y", 0x33ff66, new THREE.Vector3(0, 2.15, 0)),
+      this.addAxisLabel("Z", 0x6699ff, new THREE.Vector3(0, 0, 2.15)),
+    ];
 
     this.patternMesh = null;
 
@@ -106,7 +113,43 @@ export class SceneManager {
       this.patternMesh.geometry.dispose();
       (this.patternMesh.material as THREE.Material).dispose();
     }
+    for (const label of this.axisLabels) {
+      const material = label.material as THREE.SpriteMaterial;
+      material.map?.dispose();
+      material.dispose();
+    }
     this.renderer.dispose();
+  }
+
+  private addAxisLabel(
+    text: string,
+    color: number,
+    position: THREE.Vector3,
+  ): THREE.Sprite {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new Error("could not create a canvas context for axis labels");
+    }
+    context.font = "bold 72px sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillStyle = `#${color.toString(16).padStart(6, "0")}`;
+    context.fillText(text, canvas.width / 2, canvas.height / 2);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    const material = new THREE.SpriteMaterial({
+      map: texture,
+      transparent: true,
+      depthTest: false,
+    });
+    const sprite = new THREE.Sprite(material);
+    sprite.position.copy(position);
+    sprite.scale.set(0.28, 0.28, 0.28);
+    this.frame.add(sprite);
+    return sprite;
   }
 
   startLoop(): void {

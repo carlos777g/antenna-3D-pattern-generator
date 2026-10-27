@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import * as THREE from "three";
-import { ColorMapper } from "../src/core/ColorMapper";
+import { ColorMapper, HEATMAP_RANGE_DB } from "../src/core/ColorMapper";
 
 function geometryWith(vertexCount: number): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
@@ -12,6 +12,23 @@ function geometryWith(vertexCount: number): THREE.BufferGeometry {
 }
 
 describe("ColorMapper.applyMagnitudeColors", () => {
+  it("exposes the fixed heatmap range from -40 dB to +10 dB", () => {
+    expect(HEATMAP_RANGE_DB).toEqual({ min: -40, max: 10 });
+  });
+
+  it("maps +10 dB to red and -40 dB to blue", () => {
+    const geometry = geometryWith(2);
+    ColorMapper.applyMagnitudeColors(geometry, [10, -40], HEATMAP_RANGE_DB);
+
+    const color = geometry.attributes.color;
+    expect(color?.getX(0)).toBeCloseTo(1, 6);
+    expect(color?.getY(0)).toBeCloseTo(0, 6);
+    expect(color?.getZ(0)).toBeCloseTo(0, 6);
+    expect(color?.getX(1)).toBeCloseTo(0, 6);
+    expect(color?.getY(1)).toBeCloseTo(0, 6);
+    expect(color?.getZ(1)).toBeCloseTo(1, 6);
+  });
+
   it("sets one RGB triple per vertex", () => {
     const geometry = geometryWith(3);
     ColorMapper.applyMagnitudeColors(geometry, [0, -10, -20], {

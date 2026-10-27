@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { Pattern3dError, type Pattern3d } from "schema";
 import { SceneManager } from "../core/SceneManager";
 import { GeometryBuilder } from "../core/GeometryBuilder";
-import { ColorMapper } from "../core/ColorMapper";
+import { ColorMapper, HEATMAP_RANGE_DB } from "../core/ColorMapper";
 
 /**
  * useThreeScene
@@ -69,11 +69,11 @@ export function useThreeScene(
       const geometry = GeometryBuilder.buildRadiationPattern(pattern, {
         floorDb,
       });
-      ColorMapper.applyMagnitudeColors(
-        geometry,
-        pattern.magnitudeDb,
-        pattern.rangeDb,
-      );
+        ColorMapper.applyMagnitudeColors(
+          geometry,
+          pattern.magnitudeDb,
+          HEATMAP_RANGE_DB,
+        );
       manager.setPatternGeometry(geometry);
       setError(null);
     } catch (caught) {

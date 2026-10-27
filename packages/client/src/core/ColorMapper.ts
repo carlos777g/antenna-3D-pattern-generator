@@ -6,6 +6,9 @@ export interface Rgb {
   b: number;
 }
 
+/** Fixed display scale shared by the mesh colours and the heatmap legend. */
+export const HEATMAP_RANGE_DB = { min: -40, max: 10 } as const;
+
 /**
  * ColorMapper
  * Single responsibility: map magnitudes in dB to RGB colours and apply them

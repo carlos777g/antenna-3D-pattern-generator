@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 /**
  * Viewport
@@ -8,9 +8,11 @@ import type { RefObject } from "react";
 export function Viewport({
   canvasRef,
   error,
+  children,
 }: {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   error: string | null;
+  children?: ReactNode;
 }) {
   return (
     <div className="flex-1 relative">
@@ -24,6 +26,7 @@ export function Viewport({
           {error}
         </p>
       )}
+      {children}
     </div>
   );
 }

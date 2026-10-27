@@ -12,6 +12,7 @@ import { Viewport } from "./components/Viewport";
 import { ControlPanel } from "./components/ControlPanel";
 import { ExportButtons } from "./components/ExportButtons";
 import { ReconstructionForm } from "./components/ReconstructionForm";
+import { HeatmapLegend } from "./components/HeatmapLegend";
 
 function download(filename: string, href: string): void {
   const anchor = document.createElement("a");
@@ -76,7 +77,9 @@ export default function App() {
 
   return (
     <div className="flex h-screen bg-[#0f0f1a] text-[#e0e0ff] font-mono">
-      <Viewport canvasRef={canvasRef} error={renderError} />
+      <Viewport canvasRef={canvasRef} error={renderError}>
+        <HeatmapLegend />
+      </Viewport>
       <ControlPanel
         floorDb={floorDb}
         onFloorChange={setFloorDb}
