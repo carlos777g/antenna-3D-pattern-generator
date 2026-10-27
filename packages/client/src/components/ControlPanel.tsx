@@ -8,6 +8,8 @@ import type { ReactNode } from "react";
 export function ControlPanel({
   floorDb,
   onFloorChange,
+  radiusGamma,
+  onRadiusGammaChange,
   symmetryAssumption,
   rangeDb,
   frontBackDifferenceDb,
@@ -16,6 +18,8 @@ export function ControlPanel({
 }: {
   floorDb: number;
   onFloorChange: (value: number) => void;
+  radiusGamma: number;
+  onRadiusGammaChange: (value: number) => void;
   symmetryAssumption: "axial" | "none" | null;
   rangeDb: { min: number; max: number } | null;
   frontBackDifferenceDb: number | null;
@@ -43,6 +47,25 @@ export function ControlPanel({
         />
         <p className="text-[11px] text-[#777]">
           Magnitudes at or below this level are drawn at the origin.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor="radius-gamma" className="text-[11px] text-[#aaa]">
+          Shape contrast: <b className="text-white">{radiusGamma.toFixed(1)}</b>
+        </label>
+        <input
+          id="radius-gamma"
+          type="range"
+          min={1}
+          max={3}
+          step={0.1}
+          value={radiusGamma}
+          onChange={(event) => onRadiusGammaChange(Number(event.target.value))}
+        />
+        <p className="text-[11px] text-[#777]">
+          Higher values make low-level dB regions visually narrower. Stored dB
+          values are unchanged.
         </p>
       </div>
 

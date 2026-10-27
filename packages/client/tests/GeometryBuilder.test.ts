@@ -110,7 +110,7 @@ describe("GeometryBuilder.buildRadiationPattern", () => {
       );
 
     expect(radiusAt(0)).toBeCloseTo(1, 10);
-    expect(radiusAt(90 * PHI_COUNT)).toBeCloseTo(0.5, 6);
+    expect(radiusAt(90 * PHI_COUNT)).toBeCloseTo(0.5 ** 1.5, 6);
     expect(radiusAt((THETA_COUNT - 1) * PHI_COUNT)).toBeCloseTo(0, 10);
   });
 
@@ -122,9 +122,18 @@ describe("GeometryBuilder.buildRadiationPattern", () => {
       floorDb: -20,
     });
 
-    // -10 dB is 75% of the way up a -40 dB range, but only 50% of a -20 dB range.
-    expect(withDefaultFloor.attributes.position?.getZ(0)).toBeCloseTo(0.75, 10);
-    expect(withTightFloor.attributes.position?.getZ(0)).toBeCloseTo(0.5, 10);
+    // Gamma 1.5 is applied after normalizing each floor range.
+    expect(withDefaultFloor.attributes.position?.getZ(0)).toBeCloseTo(0.75 ** 1.5, 6);
+    expect(withTightFloor.attributes.position?.getZ(0)).toBeCloseTo(0.5 ** 1.5, 6);
+  });
+
+  it("can use a linear radius mapping when requested", () => {
+    const pattern = makePattern3d(() => -20);
+    const geometry = GeometryBuilder.buildRadiationPattern(pattern, {
+      radiusGamma: 1,
+    });
+
+    expect(geometry.attributes.position?.getZ(0)).toBeCloseTo(0.5, 10);
   });
 
   it("rejects a malformed pattern instead of building geometry", () => {

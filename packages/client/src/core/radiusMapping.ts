@@ -7,6 +7,9 @@
  */
 export const DEFAULT_FLOOR_DB = -40;
 
+/** Perceptual display exponent; dB values remain unchanged in the contract. */
+export const DEFAULT_RADIUS_GAMMA = 1.5;
+
 /**
  * Maps a magnitude in dB to a normalized radius in [0, 1].
  *
@@ -19,8 +22,13 @@ export const DEFAULT_FLOOR_DB = -40;
 export function magnitudeToRadius(
   magnitudeDb: number,
   floorDb: number,
+  radiusGamma: number = DEFAULT_RADIUS_GAMMA,
 ): number {
+  if (!Number.isFinite(radiusGamma) || radiusGamma <= 0) {
+    throw new RangeError("radiusGamma must be a positive finite number");
+  }
   const span = 0 - floorDb;
   const t = (magnitudeDb - floorDb) / span;
-  return Math.min(1, Math.max(0, t));
+  const normalized = Math.min(1, Math.max(0, t));
+  return normalized ** radiusGamma;
 }

@@ -3,6 +3,7 @@ import { Pattern3dError, type Pattern3d } from "schema";
 import { SceneManager } from "../core/SceneManager";
 import { GeometryBuilder } from "../core/GeometryBuilder";
 import { ColorMapper, HEATMAP_RANGE_DB } from "../core/ColorMapper";
+import { DEFAULT_RADIUS_GAMMA } from "../core/radiusMapping";
 
 /**
  * useThreeScene
@@ -16,6 +17,7 @@ export function useThreeScene(
   canvasRef: RefObject<HTMLCanvasElement | null>,
   pattern: Pattern3d | null,
   floorDb: number,
+  radiusGamma: number = DEFAULT_RADIUS_GAMMA,
 ): { error: string | null; sceneRef: RefObject<SceneManager | null> } {
   const sceneRef = useRef<SceneManager | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +70,7 @@ export function useThreeScene(
     try {
       const geometry = GeometryBuilder.buildRadiationPattern(pattern, {
         floorDb,
+        radiusGamma,
       });
         ColorMapper.applyMagnitudeColors(
           geometry,
@@ -84,7 +87,7 @@ export function useThreeScene(
           : String(caught),
       );
     }
-  }, [pattern, floorDb]);
+  }, [pattern, floorDb, radiusGamma]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   return { error, sceneRef };

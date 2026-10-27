@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { magnitudeToRadius, DEFAULT_FLOOR_DB } from "../src/core/radiusMapping";
+import {
+  DEFAULT_FLOOR_DB,
+  DEFAULT_RADIUS_GAMMA,
+  magnitudeToRadius,
+} from "../src/core/radiusMapping";
 
 describe("magnitudeToRadius", () => {
   it("maps the 0 dB maximum to the unit radius", () => {
@@ -24,8 +28,13 @@ describe("magnitudeToRadius", () => {
     );
   });
 
-  it("maps the midpoint of the range to a half radius", () => {
-    expect(magnitudeToRadius(-20, -40)).toBeCloseTo(0.5, 10);
+  it("uses a perceptual gamma to make low dB values visually narrower", () => {
+    expect(magnitudeToRadius(-20, -40)).toBeCloseTo(0.5 ** DEFAULT_RADIUS_GAMMA, 10);
+    expect(magnitudeToRadius(-30, -40)).toBeLessThan(0.25);
+  });
+
+  it("supports the linear display mapping when gamma is one", () => {
+    expect(magnitudeToRadius(-20, -40, 1)).toBeCloseTo(0.5, 10);
   });
 
   it("defaults the floor to -40 dB", () => {

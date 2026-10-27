@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { Pattern3d } from "schema";
-import { DEFAULT_FLOOR_DB } from "./core/radiusMapping";
+import { DEFAULT_FLOOR_DB, DEFAULT_RADIUS_GAMMA } from "./core/radiusMapping";
 import { GeometryBuilder } from "./core/GeometryBuilder";
 import { buildMeshExport } from "./core/meshExport";
 import {
@@ -29,6 +29,7 @@ function download(filename: string, href: string): void {
 export default function App() {
   const [pattern, setPattern] = useState<Pattern3d | null>(null);
   const [floorDb, setFloorDb] = useState(DEFAULT_FLOOR_DB);
+  const [radiusGamma, setRadiusGamma] = useState(DEFAULT_RADIUS_GAMMA);
   const [frontBackDifferenceDb, setFrontBackDifferenceDb] = useState<number | null>(null);
   const [requestLoading, setRequestLoading] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
@@ -38,6 +39,7 @@ export default function App() {
     canvasRef,
     pattern,
     floorDb,
+    radiusGamma,
   );
 
   const handleReconstruction = async (input: ReconstructionInput) => {
@@ -64,7 +66,10 @@ export default function App() {
 
   const handleMeshJson = () => {
     if (!pattern) return;
-    const geometry = GeometryBuilder.buildRadiationPattern(pattern, { floorDb });
+    const geometry = GeometryBuilder.buildRadiationPattern(pattern, {
+      floorDb,
+      radiusGamma,
+    });
     const payload = buildMeshExport(geometry, pattern.magnitudeDb, floorDb);
     geometry.dispose();
     download(
@@ -83,6 +88,8 @@ export default function App() {
       <ControlPanel
         floorDb={floorDb}
         onFloorChange={setFloorDb}
+        radiusGamma={radiusGamma}
+        onRadiusGammaChange={setRadiusGamma}
         symmetryAssumption={pattern?.symmetryAssumption ?? null}
         rangeDb={pattern?.rangeDb ?? null}
         frontBackDifferenceDb={frontBackDifferenceDb}

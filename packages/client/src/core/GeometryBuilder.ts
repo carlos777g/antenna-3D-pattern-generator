@@ -1,10 +1,16 @@
 import * as THREE from "three";
 import { validatePattern3d, type Pattern3d } from "schema";
-import { DEFAULT_FLOOR_DB, magnitudeToRadius } from "./radiusMapping";
+import {
+  DEFAULT_FLOOR_DB,
+  DEFAULT_RADIUS_GAMMA,
+  magnitudeToRadius,
+} from "./radiusMapping";
 
 export interface RadiationPatternOptions {
   /** Dynamic-range floor in dB; defaults to DEFAULT_FLOOR_DB. */
   floorDb?: number;
+  /** Perceptual display exponent; does not modify stored dB values. */
+  radiusGamma?: number;
 }
 
 /**
@@ -30,6 +36,7 @@ export class GeometryBuilder {
     validatePattern3d(pattern);
 
     const floorDb = options.floorDb ?? DEFAULT_FLOOR_DB;
+    const radiusGamma = options.radiusGamma ?? DEFAULT_RADIUS_GAMMA;
     const thetaCount = pattern.thetaDeg.count;
     const phiCount = pattern.phiDeg.count;
 
@@ -46,7 +53,11 @@ export class GeometryBuilder {
         const phi =
           (pattern.phiDeg.start + j * pattern.phiDeg.stepDeg) * degToRad;
         const vertex = i * phiCount + j;
-        const r = magnitudeToRadius(pattern.magnitudeDb[vertex] ?? 0, floorDb);
+        const r = magnitudeToRadius(
+          pattern.magnitudeDb[vertex] ?? 0,
+          floorDb,
+          radiusGamma,
+        );
 
         positions[vertex * 3] = r * sinTheta * Math.cos(phi);
         positions[vertex * 3 + 1] = r * sinTheta * Math.sin(phi);
