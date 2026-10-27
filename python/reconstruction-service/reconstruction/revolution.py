@@ -62,8 +62,13 @@ def reconstruct_revolution(session: dict, floor_db: float = -60.0) -> dict:
     front_back_difference_db = 0.0
 
     for theta in range(THETA_COUNT):
-        front_angle = (90 - theta) % PHI_COUNT
-        back_angle = (90 + theta) % PHI_COUNT
+        # The extractor's angle convention is clockwise from North: 0° is the
+        # +Z boresight, 90° is the equator, and 180° is the -Z direction.
+        # For a polar theta row, average the two sides of that vertical cut:
+        # theta and 360-theta. Using 90 +/- theta would put a North peak on the
+        # equator and create a torus when the profile is revolved.
+        front_angle = theta % PHI_COUNT
+        back_angle = (-theta) % PHI_COUNT
         front_db = samples[front_angle]
         back_db = samples[back_angle]
         front_back_difference_db = max(

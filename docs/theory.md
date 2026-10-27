@@ -36,11 +36,14 @@ any point.
 ## 1. Revolution method (single view, axial symmetry)
 
 Assumption: the pattern is symmetric about the antenna's boresight axis.
-A single 2D cut `gv(theta)` (elevation, -90 to 90 degrees) is swept
-around the full azimuth:
+A single 2D vertical cut is swept around the full azimuth. The extracted
+datasheet angles use clockwise-from-North coordinates: raw `0°` is `+Z`,
+raw `90°` is the equator, and raw `180°` is `-Z`. The emitted `pattern3d`
+uses the contract's polar angle `theta` from `+Z` in `[0, 180]`:
 
 ```
-G(theta, phi) = gv(theta)      for all phi in [0, 360)
+G(theta, phi) = average(gv(theta), gv(360 - theta))
+                                for all phi in [0, 360)
 ```
 
 This is a strong simplifying assumption — it ignores any real azimuthal
@@ -53,10 +56,14 @@ Cartesian mapping (see coordinate convention in Section 2.1):
 
 ```
 r = g_linear(theta)
-x = r * cos(theta) * cos(phi)
-y = r * cos(theta) * sin(phi)
-z = r * sin(theta)
+x = r * sin(theta) * cos(phi)
+y = r * sin(theta) * sin(phi)
+z = r * cos(theta)
 ```
+
+At `theta = 0` and `theta = 180`, both samples refer to the same pole, so
+the resulting rows are constant. A North-boresight single lobe therefore
+forms a lobe around `+Z`, not a ring around the equator.
 
 ## 2. Patent method (US7535425B2): two-view hybrid rotation + interpolation
 

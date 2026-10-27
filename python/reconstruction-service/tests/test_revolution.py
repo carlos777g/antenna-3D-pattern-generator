@@ -47,8 +47,8 @@ def test_isotropic_vertical_view_produces_an_isotropic_grid():
 def test_symmetric_profile_is_repeated_for_every_azimuth():
     def profile(angle):
         return {
-            90: 0.0,
-            0: -90.0,
+            0: 0.0,
+            90: -90.0,
             180: -90.0,
             270: -90.0,
         }.get(angle, -60.0)
@@ -60,13 +60,21 @@ def test_symmetric_profile_is_repeated_for_every_azimuth():
     assert row(result, 180) == [-90.0] * PHI_COUNT
 
 
+def test_north_boresight_peak_becomes_a_pole_not_an_equatorial_ring():
+    result = reconstruct_revolution(
+        make_session(lambda angle: 0.0 if angle in {0, 359, 1} else -30.0)
+    )
+
+    assert row(result, 0)[0] == pytest.approx(0.0)
+    assert row(result, 90)[0] < -20.0
+    assert row(result, 180)[0] < -20.0
+
+
 def test_front_back_profiles_are_averaged_in_linear_gain():
     def magnitude(angle):
-        if angle == 90:
+        if angle in {0, 90}:
             return 0.0
-        if angle == 0:
-            return 0.0
-        if angle == 180:
+        if angle == 270:
             return -10.0
         return -60.0
 
