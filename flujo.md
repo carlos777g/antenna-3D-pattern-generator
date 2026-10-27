@@ -186,7 +186,8 @@ theta = 0..180
 phi   = 0..359
 ```
 
-Para cada `theta`, se toman las dos caras de la vista vertical:
+Para cada `theta`, se toma la primera mitad de la vista vertical. La otra mitad
+se conserva únicamente para calcular un diagnóstico de discrepancia:
 
 ```python
 front_angle = theta
@@ -201,18 +202,22 @@ theta = 90°   → raw 90° y raw 270°    → ecuador
 theta = 180°  → raw 180° y raw 180°  → polo -Z
 ```
 
-### 5.3 Promedio lineal
+La mitad `180°..360°` no se promedia con la primera mitad. El método de
+revolución asume simetría axial y gira el perfil `0°..180°` sobre su propio
+eje. Mezclar ambas mitades deformaría un perfil que no sea simétrico.
 
-El promedio no se realiza directamente en dB:
+### 5.3 Conversión lineal
+
+Aunque no se promedian las dos mitades, el perfil seleccionado se convierte
+internamente a ganancia lineal antes de normalizarlo:
 
 ```python
-front_gain = db_to_linear(front_db)
-back_gain = db_to_linear(back_db)
-average_gain = (front_gain + back_gain) / 2
+profile_gain = db_to_linear(front_db)
 ```
 
-Después se convierte la ganancia resultante de nuevo a dB. Los valores
-persistidos siguen siendo `magnitudeDb`.
+Después se convierte la ganancia normalizada de nuevo a dB. Los valores
+persistidos siguen siendo `magnitudeDb`. `frontBackDifferenceDb` informa de la
+diferencia con la mitad descartada, pero no cambia el sólido generado.
 
 ### 5.4 Revolución axial
 

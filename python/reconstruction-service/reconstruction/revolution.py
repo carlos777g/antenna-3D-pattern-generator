@@ -42,10 +42,10 @@ def _samples_by_angle(view: dict) -> dict[int, float]:
 def reconstruct_revolution(session: dict, floor_db: float = -60.0) -> dict:
     """Build an axial pattern by sweeping a vertical cut around the Z axis.
 
-    The two sides of the vertical cut are averaged in linear power gain before
-    the profile is replicated over every azimuth. The returned keys are the
-    service's internal snake_case representation; result_writer owns the
-    camelCase contract conversion.
+    The first 180-degree half of the vertical cut is swept around the axis.
+    The other half is retained only as a disagreement diagnostic. The returned
+    keys are the service's internal snake_case representation; result_writer
+    owns the camelCase contract conversion.
     """
     views = session.get("views", [])
     if len(views) != 1:
@@ -64,9 +64,9 @@ def reconstruct_revolution(session: dict, floor_db: float = -60.0) -> dict:
     for theta in range(THETA_COUNT):
         # The extractor's angle convention is clockwise from North: 0° is the
         # +Z boresight, 90° is the equator, and 180° is the -Z direction.
-        # For a polar theta row, average the two sides of that vertical cut:
-        # theta and 360-theta. Using 90 +/- theta would put a North peak on the
-        # equator and create a torus when the profile is revolved.
+        # Use only the first half of the cut for the revolved profile. The
+        # opposite half is diagnostic only; averaging it would deform an
+        # asymmetric input instead of applying the axial-symmetry assumption.
         front_angle = theta % PHI_COUNT
         back_angle = (-theta) % PHI_COUNT
         front_db = samples[front_angle]
@@ -75,9 +75,7 @@ def reconstruct_revolution(session: dict, floor_db: float = -60.0) -> dict:
             front_back_difference_db,
             abs(front_db - back_db),
         )
-        profile_gains.append(
-            (db_to_linear(front_db) + db_to_linear(back_db)) / 2.0
-        )
+        profile_gains.append(db_to_linear(front_db))
 
     maximum_gain = max(profile_gains)
     normalized_profile = [gain / maximum_gain for gain in profile_gains]

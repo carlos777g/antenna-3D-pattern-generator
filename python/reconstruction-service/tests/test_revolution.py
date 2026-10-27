@@ -70,19 +70,20 @@ def test_north_boresight_peak_becomes_a_pole_not_an_equatorial_ring():
     assert row(result, 180)[0] < -20.0
 
 
-def test_front_back_profiles_are_averaged_in_linear_gain():
+def test_revolution_uses_the_first_half_without_averaging_the_other_half():
     def magnitude(angle):
-        if angle in {0, 90}:
+        if angle == 0:
             return 0.0
+        if angle == 90:
+            return -5.0
         if angle == 270:
-            return -10.0
+            return -35.0
         return -60.0
 
     result = reconstruct_revolution(make_session(magnitude))
-    expected_db = 10.0 * math.log10((1.0 + 10.0 ** (-10.0 / 10.0)) / 2.0)
 
-    assert result["magnitude_db"][90 * PHI_COUNT] == pytest.approx(expected_db)
-    assert result["front_back_difference_db"] == pytest.approx(10.0)
+    assert result["magnitude_db"][90 * PHI_COUNT] == pytest.approx(-5.0)
+    assert result["front_back_difference_db"] == pytest.approx(30.0)
 
 
 def test_yz_is_accepted_with_the_same_vertical_mapping():
