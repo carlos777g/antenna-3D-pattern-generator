@@ -19,6 +19,7 @@ const app = createApp({
   pythonWorkingDirectory: process.env.PYTHON_WORKING_DIRECTORY ?? reconstructionService,
   sessionsDirectory,
   temporaryDirectory,
+  enableJsonReconstruction: process.env.ENABLE_JSON_RECONSTRUCTION === "true",
   limits: {
     uploadBytes: Number(process.env.UPLOAD_LIMIT_BYTES ?? 10 * 1024 * 1024),
     pythonOutputBytes: Number(process.env.PYTHON_OUTPUT_LIMIT_BYTES ?? 32 * 1024 * 1024),

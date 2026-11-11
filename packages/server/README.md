@@ -25,6 +25,22 @@ tests. A production entry point should provide explicit values for:
 The public endpoints are `POST /api/reconstruction` and
 `GET /api/sessions/:id`.
 
+For manual reconstruction experiments without image extraction, an opt-in
+endpoint accepts the extracted 2D session JSON directly:
+
+```bash
+ENABLE_JSON_RECONSTRUCTION=true pnpm --filter server dev
+curl -X POST http://localhost:3001/api/reconstruction/from-json \
+  -H 'Content-Type: application/json' \
+  --data-binary @python/reconstruction-service/output/json/taoglas-1.json
+```
+
+The request body is the schema-version-1 extraction document: one vertical
+`views[]` entry with uniformly spaced `{ "angleDeg", "magnitudeDb" }` samples.
+An optional top-level `angularStepDeg` selects `1`, `0.5`, or `0.2`; it defaults
+to `1`. The route is not mounted unless `ENABLE_JSON_RECONSTRUCTION=true`, and
+the client UI does not call it.
+
 Consulta el [README.md](../../README.md) raíz para conocer la arquitectura y las
 convenciones de todo el repositorio.
 

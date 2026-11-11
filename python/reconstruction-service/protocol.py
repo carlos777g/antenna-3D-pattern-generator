@@ -39,9 +39,28 @@ def _required_string(request: dict, name: str) -> str:
     return value
 
 
+def _validate_extracted_session(value: object, plane: str) -> dict:
+    if not isinstance(value, dict):
+        raise ProtocolError("extractedSession must be an object")
+    if value.get("schemaVersion") != 1 or value.get("sourceType") != "image":
+        raise ProtocolError("extractedSession must be a schemaVersion 1 image session")
+    if value.get("plane") != plane:
+        raise ProtocolError("extractedSession plane must match plane")
+    if not isinstance(value.get("metadata"), dict):
+        raise ProtocolError("extractedSession metadata must be an object")
+    if not isinstance(value.get("computed"), dict):
+        raise ProtocolError("extractedSession computed must be an object")
+    views = value.get("views")
+    if not isinstance(views, list) or len(views) != 1:
+        raise ProtocolError("extractedSession must contain exactly one view")
+    if not isinstance(views[0], dict) or views[0].get("plane") != plane:
+        raise ProtocolError("extractedSession view plane must match plane")
+    if not isinstance(views[0].get("pattern"), list):
+        raise ProtocolError("extractedSession view must contain a pattern array")
+    return value
+
+
 def process_request(request: dict) -> dict:
-    image_path = _required_string(request, "imagePath")
-    provider = _required_string(request, "provider")
     plane = _required_string(request, "plane")
     method = _required_string(request, "reconstructionMethod")
     angular_step_deg = request.get("angularStepDeg", 1.0)
@@ -61,18 +80,25 @@ def process_request(request: dict) -> dict:
     if plane not in {"XZ", "YZ"}:
         raise ProtocolError("revolution requires one vertical XZ or YZ view")
 
-    extraction = process_single_image(
-        image_path=image_path,
-        manufacturer=provider,
-        plane=plane,
-        output_dir=request.get("outputDir", DEFAULT_OUTPUT_DIR),
-        debug=False,
-        antenna_type=request.get("antennaType"),
-        polarization=request.get("polarization"),
-        angular_step_deg=angular_step_deg,
-    )
-    with open(extraction["json_path"], encoding="utf-8") as stream:
-        extracted = json.load(stream)
+    if "extractedSession" in request:
+        if "imagePath" in request:
+            raise ProtocolError("imagePath and extractedSession cannot be used together")
+        extracted = _validate_extracted_session(request["extractedSession"], plane)
+    else:
+        image_path = _required_string(request, "imagePath")
+        provider = _required_string(request, "provider")
+        extraction = process_single_image(
+            image_path=image_path,
+            manufacturer=provider,
+            plane=plane,
+            output_dir=request.get("outputDir", DEFAULT_OUTPUT_DIR),
+            debug=False,
+            antenna_type=request.get("antennaType"),
+            polarization=request.get("polarization"),
+            angular_step_deg=angular_step_deg,
+        )
+        with open(extraction["json_path"], encoding="utf-8") as stream:
+            extracted = json.load(stream)
 
     reconstruction = reconstruct_revolution(
         extracted, angular_step_deg=angular_step_deg

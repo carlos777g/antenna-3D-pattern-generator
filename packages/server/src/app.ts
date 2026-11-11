@@ -2,6 +2,7 @@ import express, { type Express } from "express";
 import multer from "multer";
 import type { AppOptions } from "./types.js";
 import { createReconstructionRouter } from "./routes/reconstruction.js";
+import { createJsonReconstructionRouter } from "./routes/jsonReconstruction.js";
 
 export type { AppOptions } from "./types.js";
 
@@ -14,6 +15,9 @@ export function createApp(options: AppOptions): Express {
   });
 
   app.use("/api", createReconstructionRouter(options));
+  if (options.enableJsonReconstruction === true) {
+    app.use("/api", createJsonReconstructionRouter(options));
+  }
 
   app.use((error: unknown, _request: express.Request, response: express.Response, next: express.NextFunction) => {
     if (error instanceof multer.MulterError) {

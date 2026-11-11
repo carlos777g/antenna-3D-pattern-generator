@@ -6,17 +6,19 @@ export interface ProcessLimits {
   pythonTimeoutMs: number;
 }
 
-export interface PythonRequest {
-  imagePath: string;
-  provider: string;
+interface PythonRequestBase {
   antennaType?: string;
   polarization?: string;
   plane: "XZ" | "YZ";
   reconstructionMethod: "revolution";
   angularStepDeg: 1 | 0.5 | 0.2;
   outputDir?: string;
-  [key: string]: unknown;
 }
+
+export type PythonRequest = PythonRequestBase & (
+  | { imagePath: string; provider: string; extractedSession?: never }
+  | { extractedSession: SessionDocument; imagePath?: never; provider?: never }
+);
 
 export interface PythonRunnerOptions {
   pythonExecutable: string;
@@ -34,5 +36,6 @@ export interface AppOptions {
   pythonWorkingDirectory?: string;
   sessionsDirectory: string;
   temporaryDirectory: string;
+  enableJsonReconstruction?: boolean;
   limits: ProcessLimits;
 }
