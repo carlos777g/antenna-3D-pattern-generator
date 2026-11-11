@@ -12,6 +12,6 @@ export default defineConfig({
     // The pure core modules need no DOM; SceneManager is not unit tested
     // because it requires a GPU.
     environment: "node",
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
   },
 });

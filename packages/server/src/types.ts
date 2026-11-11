@@ -13,6 +13,7 @@ export interface PythonRequest {
   polarization?: string;
   plane: "XZ" | "YZ";
   reconstructionMethod: "revolution";
+  angularStepDeg: 1 | 0.5 | 0.2;
   outputDir?: string;
   [key: string]: unknown;
 }

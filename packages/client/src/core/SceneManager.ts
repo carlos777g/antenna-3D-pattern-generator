@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import type { Pattern3d, PatternSample } from "schema";
+import { probePatternAtPoint, type PatternProbe } from "./patternProbe";
 
 /**
  * SceneManager
@@ -22,6 +24,11 @@ export class SceneManager {
   private patternMesh: THREE.Mesh | null;
   private controls: OrbitControls;
   private animId: number | null;
+  private raycaster: THREE.Raycaster;
+  private pointer: THREE.Vector2;
+  private probePattern: Pattern3d | null;
+  private sourcePattern: PatternSample[] | null;
+  private onProbe: ((probe: PatternProbe | null) => void) | null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -74,6 +81,12 @@ export class SceneManager {
     ];
 
     this.patternMesh = null;
+    this.raycaster = new THREE.Raycaster();
+    this.pointer = new THREE.Vector2();
+    this.probePattern = null;
+    this.sourcePattern = null;
+    this.onProbe = null;
+    this.canvas.addEventListener("pointermove", this.handlePointerMove);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
@@ -106,8 +119,19 @@ export class SceneManager {
     this.frame.add(this.patternMesh);
   }
 
+  setProbeTarget(
+    pattern: Pattern3d | null,
+    sourcePattern: PatternSample[] | null,
+    onProbe: ((probe: PatternProbe | null) => void) | null,
+  ): void {
+    this.probePattern = pattern;
+    this.sourcePattern = sourcePattern;
+    this.onProbe = onProbe;
+  }
+
   dispose(): void {
     this.stopLoop();
+    this.canvas.removeEventListener("pointermove", this.handlePointerMove);
     this.controls.dispose();
     if (this.patternMesh) {
       this.patternMesh.geometry.dispose();
@@ -120,6 +144,36 @@ export class SceneManager {
     }
     this.renderer.dispose();
   }
+
+  private handlePointerMove = (event: PointerEvent): void => {
+    if (!this.patternMesh || !this.probePattern || !this.sourcePattern || !this.onProbe) return;
+
+    const bounds = this.canvas.getBoundingClientRect();
+    if (bounds.width === 0 || bounds.height === 0) {
+      this.onProbe(null);
+      return;
+    }
+
+    this.pointer.set(
+      ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+      -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const intersection = this.raycaster.intersectObject(this.patternMesh, false)[0];
+    if (!intersection) {
+      this.onProbe(null);
+      return;
+    }
+
+    const antennaPoint = this.patternMesh.worldToLocal(intersection.point.clone());
+    this.onProbe(
+      probePatternAtPoint(
+        { x: antennaPoint.x, y: antennaPoint.y, z: antennaPoint.z },
+        this.probePattern,
+        this.sourcePattern,
+      ),
+    );
+  };
 
   private addAxisLabel(
     text: string,

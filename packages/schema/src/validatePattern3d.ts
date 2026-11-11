@@ -17,18 +17,46 @@ export class Pattern3dError extends Error {
 }
 
 function validateAxis(axis: AngularAxis, name: string): void {
-  if (axis.stepDeg <= 0) {
+  if (
+    !Number.isFinite(axis.start) ||
+    !Number.isFinite(axis.stop) ||
+    !Number.isFinite(axis.stepDeg) ||
+    axis.stepDeg <= 0 ||
+    !Number.isInteger(axis.count) ||
+    axis.count <= 0
+  ) {
     throw new Pattern3dError(
       "AXIS_INVALID",
-      `${name}.stepDeg must be positive, got ${axis.stepDeg}`,
+      `${name} must have finite bounds, a positive step, and a positive integer count`,
     );
   }
 
-  const expected = Math.round((axis.stop - axis.start) / axis.stepDeg) + 1;
-  if (axis.count !== expected) {
+  const intervalCount = (axis.stop - axis.start) / axis.stepDeg;
+  const roundedIntervalCount = Math.round(intervalCount);
+  if (
+    !Number.isFinite(intervalCount) ||
+    Math.abs(intervalCount - roundedIntervalCount) > 1e-9 ||
+    axis.count !== roundedIntervalCount + 1
+  ) {
     throw new Pattern3dError(
       "AXIS_INVALID",
-      `${name}.count is ${axis.count} but start/stop/stepDeg imply ${expected}`,
+      `${name}.count is ${axis.count} but start/stop/stepDeg do not describe a uniform inclusive axis`,
+    );
+  }
+}
+
+function validateSphericalAxes(thetaDeg: AngularAxis, phiDeg: AngularAxis): void {
+  if (Math.abs(thetaDeg.start) > 1e-9 || Math.abs(thetaDeg.stop - 180) > 1e-9) {
+    throw new Pattern3dError("AXIS_INVALID", "thetaDeg must cover 0 through 180 degrees");
+  }
+  if (
+    Math.abs(phiDeg.start) > 1e-9 ||
+    phiDeg.stop >= 360 ||
+    Math.abs(phiDeg.count * phiDeg.stepDeg - 360) > 1e-9
+  ) {
+    throw new Pattern3dError(
+      "AXIS_INVALID",
+      "phiDeg must cover one revolution from 0 degrees without duplicating 360 degrees",
     );
   }
 }
@@ -45,6 +73,7 @@ export function validatePattern3d(pattern: Pattern3d): void {
 
   validateAxis(thetaDeg, "thetaDeg");
   validateAxis(phiDeg, "phiDeg");
+  validateSphericalAxes(thetaDeg, phiDeg);
 
   const expectedLength = thetaDeg.count * phiDeg.count;
   if (magnitudeDb.length !== expectedLength) {

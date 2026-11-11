@@ -13,6 +13,7 @@ import { loadSession, saveSession } from "../services/sessionStore.js";
 import type { AppOptions, PythonRequest } from "../types.js";
 
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SUPPORTED_ANGULAR_STEPS = [1, 0.5, 0.2] as const;
 
 const IMAGE_MIME_TYPES = new Set([
   "image/gif",
@@ -40,6 +41,18 @@ function requiredField(value: unknown, name: string): string {
     throw new RequestError(400, `${name} is required`);
   }
   return value;
+}
+
+function angularStepField(value: unknown): (typeof SUPPORTED_ANGULAR_STEPS)[number] {
+  if (value === undefined) return 1;
+  if (typeof value !== "string" || !value.trim()) {
+    throw new RequestError(400, "angularStepDeg must be one of 1, 0.5, or 0.2");
+  }
+  const parsed = Number(value);
+  if (!SUPPORTED_ANGULAR_STEPS.some((step) => step === parsed)) {
+    throw new RequestError(400, "angularStepDeg must be one of 1, 0.5, or 0.2");
+  }
+  return parsed as (typeof SUPPORTED_ANGULAR_STEPS)[number];
 }
 
 class RequestError extends Error {
@@ -86,6 +99,7 @@ export function createReconstructionRouter(options: AppOptions): Router {
         request.body.reconstructionMethod,
         "reconstructionMethod",
       );
+      const angularStepDeg = angularStepField(request.body.angularStepDeg);
       if (reconstructionMethod !== "revolution") {
         throw new RequestError(422, "only revolution is supported");
       }
@@ -111,6 +125,7 @@ export function createReconstructionRouter(options: AppOptions): Router {
           : undefined,
         plane: plane as "XZ" | "YZ",
         reconstructionMethod,
+        angularStepDeg,
         outputDir: jobDirectory,
       };
       const document = await runPythonRequest(pythonRequest, {

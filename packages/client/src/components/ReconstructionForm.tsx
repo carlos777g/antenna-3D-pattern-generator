@@ -1,5 +1,9 @@
 import { useState, type FormEvent } from "react";
-import type { ReconstructionInput } from "../core/reconstructionService";
+import {
+  ANGULAR_STEP_OPTIONS,
+  type AngularStepDeg,
+  type ReconstructionInput,
+} from "../core/reconstructionService";
 
 export function ReconstructionForm({
   onSubmit,
@@ -15,6 +19,7 @@ export function ReconstructionForm({
   const [antennaType, setAntennaType] = useState("");
   const [polarization, setPolarization] = useState("");
   const [plane, setPlane] = useState<"XZ" | "YZ">("XZ");
+  const [angularStepDeg, setAngularStepDeg] = useState<AngularStepDeg>(1);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -31,6 +36,7 @@ export function ReconstructionForm({
       polarization,
       plane,
       reconstructionMethod: "revolution",
+      angularStepDeg,
     });
   }
 
@@ -89,6 +95,26 @@ export function ReconstructionForm({
       >
         <option value="XZ">XZ</option>
         <option value="YZ">YZ</option>
+      </select>
+      <label className="text-[11px] text-[#aaa]" htmlFor="angular-resolution">
+        Angular resolution
+      </label>
+      <select
+        id="angular-resolution"
+        value={String(angularStepDeg)}
+        onChange={(event) => {
+          const selected = Number(event.target.value);
+          if (ANGULAR_STEP_OPTIONS.some((step) => step === selected)) {
+            setAngularStepDeg(selected as AngularStepDeg);
+          }
+        }}
+        className="bg-[#101020] border border-[#333] p-2 text-xs"
+      >
+        {ANGULAR_STEP_OPTIONS.map((step) => (
+          <option key={step} value={step}>
+            {step.toFixed(1)}°
+          </option>
+        ))}
       </select>
       <button
         type="submit"

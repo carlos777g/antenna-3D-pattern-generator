@@ -137,7 +137,7 @@ Hard constraints once that work starts:
   assumption** wherever surfaced — it's a simplification, not an
   equivalent-accuracy alternative to `patent`.
 - **Emit the `pattern3d` block defined in `docs/data-schema.md`** — a
-  1-degree spherical grid (181 x 360), row-major with theta as the outer
+  spherical grid at the requested supported angular resolution, row-major with theta as the outer
   index, in the physical Z-up frame, with constant pole rows, no
   duplicated seam column, finite dB normalized to a 0 dB maximum, plus
   `rangeDb` and `symmetryAssumption`. That document is the contract; do

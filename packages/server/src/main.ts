@@ -21,7 +21,7 @@ const app = createApp({
   temporaryDirectory,
   limits: {
     uploadBytes: Number(process.env.UPLOAD_LIMIT_BYTES ?? 10 * 1024 * 1024),
-    pythonOutputBytes: Number(process.env.PYTHON_OUTPUT_LIMIT_BYTES ?? 8 * 1024 * 1024),
+    pythonOutputBytes: Number(process.env.PYTHON_OUTPUT_LIMIT_BYTES ?? 32 * 1024 * 1024),
     pythonTimeoutMs: Number(process.env.PYTHON_TIMEOUT_MS ?? 120_000),
   },
 });

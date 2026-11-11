@@ -23,7 +23,7 @@ def sample_polar(
     outer_radius_px: float,
     db_scale: dict,
     angle_offset_deg: float = 0.0,
-    angle_step_deg: float = 1.0,
+    angle_step_deg: float = 0.5,
     ray_search_margin_px: int = 5,
 ) -> list[dict]:
     """
@@ -50,7 +50,7 @@ def sample_polar(
     db_scale          : calibración radial de dB, consulta la descripción anterior
     angle_offset_deg  : desplazamiento de rotación para que 0 grados apunte a la
                         dirección correcta de la imagen (arriba / Norte por defecto)
-    angle_step_deg    : resolución angular de la salida (1 grado por defecto)
+    angle_step_deg    : resolución angular de la salida (0.5 grados por defecto)
     ray_search_margin_px: píxeles adicionales más allá del radio del anillo
                           exterior para evitar recortar un trazado que lo supere
 

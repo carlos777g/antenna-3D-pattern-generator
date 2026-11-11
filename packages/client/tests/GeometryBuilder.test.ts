@@ -9,6 +9,30 @@ import {
 } from "./fixtures/makePattern3d";
 
 describe("GeometryBuilder.buildRadiationPattern", () => {
+  it("builds a higher-resolution grid and closes its dynamic phi seam", () => {
+    const thetaCount = 361;
+    const phiCount = 720;
+    const pattern = {
+      thetaDeg: { start: 0, stop: 180, stepDeg: 0.5, count: thetaCount },
+      phiDeg: { start: 0, stop: 359.5, stepDeg: 0.5, count: phiCount },
+      magnitudeDb: new Array(thetaCount * phiCount).fill(0),
+      rangeDb: { min: 0, max: 0 },
+      symmetryAssumption: "axial" as const,
+    };
+    const geometry = GeometryBuilder.buildRadiationPattern(pattern);
+    const index = geometry.getIndex();
+    const lastCellStart = (phiCount - 1) * 6;
+
+    expect(geometry.attributes.position?.count).toBe(thetaCount * phiCount);
+    expect(index?.count).toBe((thetaCount - 1) * phiCount * 6);
+    expect(index?.array).toBeInstanceOf(Uint32Array);
+    expect(Array.from({ length: 6 }, (_, offset) => index?.getX(lastCellStart + offset)))
+      .toContain(0);
+    expect(Array.from({ length: 6 }, (_, offset) => index?.getX(lastCellStart + offset)))
+      .toContain(phiCount);
+    geometry.dispose();
+  });
+
   it("emits one vertex per grid point, with no duplicated seam column", () => {
     const geometry = GeometryBuilder.buildRadiationPattern(isotropic());
 

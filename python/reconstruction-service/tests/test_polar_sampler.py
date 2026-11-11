@@ -26,12 +26,12 @@ def test_pattern_pixel_constant_is_255():
     assert PATTERN_PIXEL == 255
 
 
-def test_full_disc_yields_360_samples_with_no_gaps(synthetic_pattern_mask):
+def test_full_disc_yields_720_samples_at_half_degree_resolution(synthetic_pattern_mask):
     samples = sample_polar(
         synthetic_pattern_mask, SYNTHETIC_CENTER, SYNTHETIC_OUTER_RADIUS, DB_SCALE
     )
-    assert len(samples) == 360
-    assert [s["angle_deg"] for s in samples] == [float(a) for a in range(360)]
+    assert len(samples) == 720
+    assert [s["angle_deg"] for s in samples] == [a * 0.5 for a in range(720)]
     assert all(s["magnitude_db"] is not None for s in samples)
 
 
@@ -77,9 +77,9 @@ def test_inverted_polarity_mask_finds_nothing(synthetic_pattern_mask):
     )
 
 
-def test_blank_mask_yields_360_nulls(blank_mask):
+def test_blank_mask_yields_720_nulls(blank_mask):
     samples = sample_polar(blank_mask, SYNTHETIC_CENTER, SYNTHETIC_OUTER_RADIUS, DB_SCALE)
-    assert len(samples) == 360
+    assert len(samples) == 720
     assert all(s["magnitude_db"] is None for s in samples)
     assert coverage_ratio(samples) == 0.0
 
@@ -98,9 +98,9 @@ def test_angles_use_north_as_zero_and_offset_rotates_clockwise():
     without = sample_polar(mask, (cx, cy), 100, DB_SCALE, angle_offset_deg=0)
     with_offset = sample_polar(mask, (cx, cy), 100, DB_SCALE, angle_offset_deg=90)
 
-    # Without an offset, 90 deg (clockwise from North) reads the East wedge.
-    assert without[90]["magnitude_db"] is not None
-    assert without[0]["magnitude_db"] != without[90]["magnitude_db"]
+    # At half-degree resolution, index 180 is 90 deg clockwise from North.
+    assert without[180]["magnitude_db"] is not None
+    assert without[0]["magnitude_db"] != without[180]["magnitude_db"]
     # A +90 deg image offset makes angle 0 read the East wedge.
     assert with_offset[0]["magnitude_db"] is not None
 

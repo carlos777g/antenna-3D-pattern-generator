@@ -4,10 +4,19 @@ Source of truth for the JSON shape shared across `packages/server` and
 `python/reconstruction-service`. Any change here must be reflected in
 both, and in `packages/schema` if that package exists.
 
-## Fixed parameters
+## Angular resolution
 
-- Angular resolution: **1 degree**, fixed at ingestion. `pattern` arrays
-  cover 0-359 degrees in 1-degree steps.
+- View angular resolution: configurable during Python image extraction.
+  `pattern` arrays cover one full revolution with uniformly spaced samples;
+  `angleDeg` records each sample's actual angle (for example, 720 samples at
+  0.5-degree steps). The 360-degree endpoint is excluded to avoid a duplicate
+  seam sample. The UI offers 1.0°, 0.5°, and 0.2°, defaulting to 1.0°.
+- Reconstructed `pattern3d` uses the selected extraction step for both axes:
+  1.0° yields 181×360, 0.5° yields 361×720, and 0.2° yields 901×1800.
+  Theta includes 180°; phi excludes 360° to avoid a duplicate seam.
+  At 0.2° the flat magnitude array contains 1,621,800 values. With axial
+  `revolution`, increased phi density refines tessellation but adds no new
+  azimuthal measurement information.
 - Field naming: camelCase in the contract (`angleDeg`, `magnitudeDb`,
   `sourceType`, etc.), regardless of the naming convention used
   internally by either service (e.g., Python internals may stay
@@ -44,20 +53,21 @@ alongside `views` in the same session document.
   values of `views[].plane`. The contract never refers to renderer
   axes; a Y-up renderer converts on its own side.
 - **Ordering.** Row-major with theta as the outer index: the value at
-  `(i, j)` is `magnitudeDb[i * phiDeg.count + j]`, where `theta = i`
-  and `phi = j` degrees. One flat array, not a nested one, so it copies
-  straight into a typed array.
-- **Poles.** The `theta = 0` and `theta = 180` rows must each hold 360
+  `(i, j)` is `magnitudeDb[i * phiDeg.count + j]`, where
+  `theta = thetaDeg.start + i * thetaDeg.stepDeg` and
+  `phi = phiDeg.start + j * phiDeg.stepDeg`. One flat array, not a nested
+  one, so it copies straight into a typed array.
+- **Poles.** The `theta = 0` and `theta = 180` rows must each hold `phiDeg.count`
   identical values. A consumer that receives a non-constant pole row
   rejects the payload.
-- **Seam.** `phi = 359` closes against `phi = 0`. Column 0 is **not**
+- **Seam.** The last phi column closes against `phi = 0`. Column 0 is **not**
   duplicated at the end of a row; the consumer closes the ring in its
   index buffer. Duplicating it produces a visible crack or shading seam.
 - **Magnitude.** Finite dB normalized so the maximum is `0`. No `null`,
   `NaN` or `-Infinity`; the service clamps at its extraction floor
   before emitting.
 - **`rangeDb`.** Precomputed minimum and maximum so a consumer can build
-  a colour scale without scanning 65 160 values. `max` is `0` by
+  a colour scale without scanning the full grid. `max` is `0` by
   construction, and is carried explicitly so consumers read it instead
   of hardcoding the assumption.
 - **`symmetryAssumption`.** `"axial"` for `revolution`, `"none"` for
@@ -66,8 +76,8 @@ alongside `views` in the same session document.
   `python/reconstruction-service/AGENTS.md`.
 - **`diagnostics`.** Optional method-specific measurements. The revolution
   method reports `frontBackDifferenceDb`, the maximum dB disagreement between
-  the two vertical profiles before their linear-gain average. It does not
-  change the axial output grid.
+  opposing directions on the vertical cut. It does not change the axial output
+  profile.
 
 The contract deliberately carries no `x`/`y`/`z`, no index buffer, no
 colours and no radii. Those are derived by the renderer, because the

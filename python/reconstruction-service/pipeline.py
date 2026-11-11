@@ -85,6 +85,7 @@ def process_single_image(
     debug: bool = False,
     antenna_type: str | None = None,
     polarization: str | None = None,
+    angular_step_deg: float = 1.0,
 ) -> dict:
     """
     Ejecuta el pipeline completo de extracción para una imagen de hoja de datos.
@@ -177,6 +178,7 @@ def process_single_image(
         outer_radius_px,
         config["db_scale"],
         angle_offset_deg=config["angle_offset_deg"],
+        angle_step_deg=angular_step_deg,
     )
     raw_coverage = coverage_ratio(samples)
     samples = fill_angular_gaps(samples)

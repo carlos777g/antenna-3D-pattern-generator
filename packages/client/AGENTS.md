@@ -29,10 +29,10 @@ radius, a colour or an angle is a boundary violation.
 - **No dB arithmetic.** dB values are mapped, never averaged, summed or
   multiplied. Combining two dB quantities as if they were linear ratios
   is a bug, not a rounding concern.
-- **Index buffers use `Uint32Array` explicitly.** At 1 degree the mesh
-  has 65 160 vertices, which fits `Uint16` by 376 positions. Any future
-  resolution change would overflow silently.
-- **Do not duplicate the seam column.** `phi = 359` closes against
+- **Index buffers use `Uint32Array` explicitly.** The selectable angular
+  resolutions create meshes from 65 160 up to 1 621 800 vertices; 16-bit
+  indices only barely fit the 1-degree grid and overflow at finer steps.
+- **Do not duplicate the seam column.** The last phi column closes against
   `phi = 0` through the index buffer.
 - **Geometry stays in the Z-up antenna frame.** The Y-up conversion is a
   rotation on the container `Object3D` in `SceneManager`. Never rotate

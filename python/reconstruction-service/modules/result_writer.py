@@ -1,9 +1,10 @@
 # result_writer.py
 import json
+import math
 from pathlib import Path
 
-# El array pattern tiene una resolución fija de 1 grado y cubre 0..359,
-# según docs/data-schema.md.
+# Extraction and reconstructed pattern3d use the configured angular step;
+# 360 is the number of phi samples at the default 1-degree resolution.
 EXPECTED_SAMPLE_COUNT = 360
 SCHEMA_VERSION = 1
 
@@ -32,11 +33,19 @@ def build_pattern_payload(
     """
     if plane not in VALID_PLANES:
         raise ValueError(f"plane must be one of {sorted(VALID_PLANES)}, got '{plane}'")
-    if len(samples) != EXPECTED_SAMPLE_COUNT:
-        raise ValueError(
-            f"Expected {EXPECTED_SAMPLE_COUNT} samples at 1-degree resolution, "
-            f"got {len(samples)}"
-        )
+    if len(samples) < 2:
+        raise ValueError("angles must cover one revolution")
+
+    expected_step = 360.0 / len(samples)
+    for index, sample in enumerate(samples):
+        angle = sample.get("angle_deg")
+        if (
+            isinstance(angle, bool)
+            or not isinstance(angle, (int, float))
+            or not math.isfinite(angle)
+            or abs(float(angle) - index * expected_step) > 1e-6
+        ):
+            raise ValueError("angles must cover one revolution at a uniform step")
 
     pattern = [
         {
@@ -81,15 +90,30 @@ def build_reconstruction_payload(
         )
 
     magnitude_db = reconstruction["magnitude_db"]
-    if len(magnitude_db) != 181 * EXPECTED_SAMPLE_COUNT:
-        raise ValueError("pattern3d must contain 181 x 360 magnitudes")
+    angular_step_deg = reconstruction["angular_step_deg"]
+    theta_count = int(round(180.0 / angular_step_deg)) + 1
+    phi_count = int(round(EXPECTED_SAMPLE_COUNT / angular_step_deg))
+    if len(magnitude_db) != theta_count * phi_count:
+        raise ValueError(
+            f"pattern3d must contain {theta_count} x {phi_count} magnitudes"
+        )
 
     payload = dict(extracted)
     payload["schemaVersion"] = SCHEMA_VERSION
     payload["reconstructionMethod"] = reconstruction_method
     payload["pattern3d"] = {
-        "thetaDeg": {"start": 0, "stop": 180, "stepDeg": 1, "count": 181},
-        "phiDeg": {"start": 0, "stop": 359, "stepDeg": 1, "count": EXPECTED_SAMPLE_COUNT},
+        "thetaDeg": {
+            "start": 0,
+            "stop": 180,
+            "stepDeg": angular_step_deg,
+            "count": theta_count,
+        },
+        "phiDeg": {
+            "start": 0,
+            "stop": 360 - angular_step_deg,
+            "stepDeg": angular_step_deg,
+            "count": phi_count,
+        },
         "magnitudeDb": magnitude_db,
         "rangeDb": reconstruction["range_db"],
         "symmetryAssumption": reconstruction["symmetry_assumption"],

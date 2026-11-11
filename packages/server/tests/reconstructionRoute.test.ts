@@ -13,7 +13,11 @@ async function makePythonStub(fails = false): Promise<string> {
     : `let input = "";
 process.stdin.on("data", (chunk) => { input += chunk; });
 process.stdin.on("end", () => {
-  const magnitudeDb = Array(181 * 360).fill(0);
+  const request = JSON.parse(input);
+  const angularStepDeg = request.angularStepDeg ?? 1;
+  const thetaCount = Math.round(180 / angularStepDeg) + 1;
+  const phiCount = Math.round(360 / angularStepDeg);
+  const magnitudeDb = Array(thetaCount * phiCount).fill(0);
   process.stdout.write(JSON.stringify({
     schemaVersion: 1,
     sourceType: "image",
@@ -22,8 +26,8 @@ process.stdin.on("end", () => {
     reconstructionMethod: "revolution",
     views: [],
     pattern3d: {
-      thetaDeg: { start: 0, stop: 180, stepDeg: 1, count: 181 },
-      phiDeg: { start: 0, stop: 359, stepDeg: 1, count: 360 },
+      thetaDeg: { start: 0, stop: 180, stepDeg: angularStepDeg, count: thetaCount },
+      phiDeg: { start: 0, stop: 360 - angularStepDeg, stepDeg: angularStepDeg, count: phiCount },
       magnitudeDb,
       rangeDb: { min: 0, max: 0 },
       symmetryAssumption: "axial"
@@ -57,15 +61,18 @@ async function makeApp(fails = false) {
   };
 }
 
-function validRequest(app: ReturnType<typeof createApp>) {
-  return request(app)
+function validRequest(app: ReturnType<typeof createApp>, angularStepDeg?: number) {
+  const call = request(app)
     .post("/api/reconstruction")
     .field("provider", "stub")
     .field("antennaType", "dipole")
     .field("polarization", "vertical")
     .field("plane", "XZ")
-    .field("reconstructionMethod", "revolution")
-    .attach("image", Buffer.from("fake png"), {
+    .field("reconstructionMethod", "revolution");
+  if (angularStepDeg !== undefined) {
+    call.field("angularStepDeg", String(angularStepDeg));
+  }
+  return call.attach("image", Buffer.from("fake png"), {
       filename: "input.png",
       contentType: "image/png",
     });
@@ -80,12 +87,47 @@ describe("POST /api/reconstruction", () => {
     expect(response.status).toBe(201);
     expect(response.body.schemaVersion).toBe(1);
     expect(response.body.pattern3d.magnitudeDb).toHaveLength(181 * 360);
+    expect(response.body.pattern3d.thetaDeg).toMatchObject({ stepDeg: 1, count: 181 });
     expect(response.body.pattern3d.symmetryAssumption).toBe("axial");
     const files = await readdir(context.sessionsDirectory);
     expect(files).toHaveLength(1);
     expect(files[0]).toMatch(/^[0-9a-f-]{36}\.json$/);
     await expect(readdir(context.temporaryDirectory)).resolves.toEqual([]);
   });
+
+  it("forwards a 0.5-degree resolution to Python", async () => {
+    const context = await makeApp();
+
+    const response = await validRequest(context.app, 0.5);
+
+    expect(response.status).toBe(201);
+    expect(response.body.pattern3d.thetaDeg).toMatchObject({ stepDeg: 0.5, count: 361 });
+    expect(response.body.pattern3d.phiDeg).toMatchObject({
+      stepDeg: 0.5, stop: 359.5, count: 720,
+    });
+    expect(response.body.pattern3d.magnitudeDb).toHaveLength(361 * 720);
+  });
+
+  it.each(["0.3", "not-a-number", "Infinity", "0"])(
+    "rejects unsupported angular resolution %s before starting Python",
+    async (angularStepDeg) => {
+      const context = await makeApp();
+      const response = await request(context.app)
+        .post("/api/reconstruction")
+        .field("provider", "stub")
+        .field("plane", "XZ")
+        .field("reconstructionMethod", "revolution")
+        .field("angularStepDeg", angularStepDeg)
+        .attach("image", Buffer.from("fake png"), {
+          filename: "input.png",
+          contentType: "image/png",
+        });
+
+      expect(response.status).toBe(400);
+      expect(await readdir(context.sessionsDirectory)).toEqual([]);
+      expect(await readdir(context.temporaryDirectory)).toEqual([]);
+    },
+  );
 
   it("returns the persisted session through GET", async () => {
     const context = await makeApp();

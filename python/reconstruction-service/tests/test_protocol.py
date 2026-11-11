@@ -25,12 +25,15 @@ def extracted_session(plane="XZ"):
     }
 
 
-def reconstruction_result():
+def reconstruction_result(angular_step_deg=1.0):
+    theta_count = round(180 / angular_step_deg) + 1
+    phi_count = round(360 / angular_step_deg)
     return {
-        "magnitude_db": [0.0] * (181 * 360),
+        "magnitude_db": [0.0] * (theta_count * phi_count),
         "range_db": {"min": 0.0, "max": 0.0},
         "symmetry_assumption": "axial",
         "front_back_difference_db": 1.25,
+        "angular_step_deg": angular_step_deg,
     }
 
 
@@ -61,22 +64,82 @@ def test_process_request_runs_extraction_and_reconstruction(monkeypatch, tmp_pat
     extraction_json = tmp_path / "extracted.json"
     extraction_json.write_text(json.dumps(extracted_session()), encoding="utf-8")
 
-    monkeypatch.setattr(
-        "protocol.process_single_image",
-        lambda **_kwargs: {"json_path": str(extraction_json)},
-    )
-    monkeypatch.setattr("protocol.reconstruct_revolution", lambda _session: reconstruction_result())
+    extraction_calls = []
+    reconstruction_calls = []
+
+    def fake_extract(**kwargs):
+        extraction_calls.append(kwargs)
+        return {"json_path": str(extraction_json)}
+
+    def fake_reconstruct(session, **kwargs):
+        reconstruction_calls.append(kwargs)
+        return reconstruction_result(kwargs["angular_step_deg"])
+
+    monkeypatch.setattr("protocol.process_single_image", fake_extract)
+    monkeypatch.setattr("protocol.reconstruct_revolution", fake_reconstruct)
 
     result = process_request({
         "imagePath": str(tmp_path / "input.png"),
         "provider": "synthetic",
         "plane": "XZ",
         "reconstructionMethod": "revolution",
+        "angularStepDeg": 0.5,
         "outputDir": str(tmp_path),
     })
 
     assert result["pattern3d"]["symmetryAssumption"] == "axial"
     assert result["diagnostics"]["frontBackDifferenceDb"] == 1.25
+    assert extraction_calls[0]["angular_step_deg"] == 0.5
+    assert reconstruction_calls[0]["angular_step_deg"] == 0.5
+    assert result["pattern3d"]["thetaDeg"] == {
+        "start": 0, "stop": 180, "stepDeg": 0.5, "count": 361,
+    }
+    assert result["pattern3d"]["phiDeg"] == {
+        "start": 0, "stop": 359.5, "stepDeg": 0.5, "count": 720,
+    }
+
+
+def test_process_request_defaults_resolution_to_one_degree(monkeypatch, tmp_path):
+    extraction_json = tmp_path / "extracted.json"
+    extraction_json.write_text(json.dumps(extracted_session()), encoding="utf-8")
+    extraction_calls = []
+    reconstruction_calls = []
+    monkeypatch.setattr(
+        "protocol.process_single_image",
+        lambda **kwargs: (extraction_calls.append(kwargs) or {"json_path": str(extraction_json)}),
+    )
+    monkeypatch.setattr(
+        "protocol.reconstruct_revolution",
+        lambda _session, **kwargs: (reconstruction_calls.append(kwargs) or reconstruction_result()),
+    )
+
+    process_request({
+        "imagePath": str(tmp_path / "input.png"),
+        "provider": "synthetic",
+        "plane": "XZ",
+        "reconstructionMethod": "revolution",
+    })
+
+    assert extraction_calls[0]["angular_step_deg"] == 1.0
+    assert reconstruction_calls[0]["angular_step_deg"] == 1.0
+
+
+@pytest.mark.parametrize("invalid_step", [0, float("inf"), 0.3, "invalid", True])
+def test_process_request_rejects_unsupported_angular_resolution(
+    invalid_step, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(
+        "protocol.process_single_image",
+        lambda **_kwargs: (_ for _ in ()).throw(AssertionError("must reject before extraction")),
+    )
+    with pytest.raises(ProtocolError, match="angularStepDeg"):
+        process_request({
+            "imagePath": str(tmp_path / "input.png"),
+            "provider": "synthetic",
+            "plane": "XZ",
+            "reconstructionMethod": "revolution",
+            "angularStepDeg": invalid_step,
+        })
 
 
 def test_process_request_rejects_missing_metadata(tmp_path):

@@ -1,5 +1,8 @@
 import { validatePattern3d, type Plane, type SessionDocument } from "schema";
 
+export const ANGULAR_STEP_OPTIONS = [1, 0.5, 0.2] as const;
+export type AngularStepDeg = (typeof ANGULAR_STEP_OPTIONS)[number];
+
 export interface ReconstructionInput {
   image: File;
   provider: string;
@@ -7,6 +10,7 @@ export interface ReconstructionInput {
   polarization: string;
   plane: Extract<Plane, "XZ" | "YZ">;
   reconstructionMethod: "revolution";
+  angularStepDeg: AngularStepDeg;
 }
 
 export async function submitReconstruction(
@@ -19,6 +23,7 @@ export async function submitReconstruction(
   form.append("polarization", input.polarization);
   form.append("plane", input.plane);
   form.append("reconstructionMethod", input.reconstructionMethod);
+  form.append("angularStepDeg", String(input.angularStepDeg));
 
   const response = await fetch("/api/reconstruction", {
     method: "POST",

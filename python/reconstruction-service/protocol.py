@@ -1,6 +1,7 @@
 """JSON stdin/stdout boundary for the Node reconstruction API."""
 
 import json
+import math
 from typing import TextIO
 
 from modules.result_writer import build_reconstruction_payload
@@ -10,6 +11,9 @@ from reconstruction.revolution import reconstruct_revolution
 
 class ProtocolError(ValueError):
     """A request cannot be processed as a reconstruction request."""
+
+
+SUPPORTED_ANGULAR_STEPS = (1.0, 0.5, 0.2)
 
 
 def read_request(stream: TextIO) -> dict:
@@ -40,6 +44,17 @@ def process_request(request: dict) -> dict:
     provider = _required_string(request, "provider")
     plane = _required_string(request, "plane")
     method = _required_string(request, "reconstructionMethod")
+    angular_step_deg = request.get("angularStepDeg", 1.0)
+    if (
+        isinstance(angular_step_deg, bool)
+        or not isinstance(angular_step_deg, (int, float))
+        or not math.isfinite(angular_step_deg)
+        or float(angular_step_deg) not in SUPPORTED_ANGULAR_STEPS
+    ):
+        raise ProtocolError(
+            f"angularStepDeg must be one of {SUPPORTED_ANGULAR_STEPS}"
+        )
+    angular_step_deg = float(angular_step_deg)
 
     if method != "revolution":
         raise ProtocolError("only revolution is supported by this protocol")
@@ -54,9 +69,12 @@ def process_request(request: dict) -> dict:
         debug=False,
         antenna_type=request.get("antennaType"),
         polarization=request.get("polarization"),
+        angular_step_deg=angular_step_deg,
     )
     with open(extraction["json_path"], encoding="utf-8") as stream:
         extracted = json.load(stream)
 
-    reconstruction = reconstruct_revolution(extracted)
+    reconstruction = reconstruct_revolution(
+        extracted, angular_step_deg=angular_step_deg
+    )
     return build_reconstruction_payload(extracted, reconstruction, method)

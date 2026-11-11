@@ -9,7 +9,8 @@ THETA_COUNT = 181
 PHI_COUNT = 360
 
 
-def make_session(magnitude_at_angle, plane="XZ"):
+def make_session(magnitude_at_angle, plane="XZ", step_deg=1.0):
+    sample_count = round(360 / step_deg)
     return {
         "sourceType": "image",
         "plane": plane,
@@ -23,11 +24,29 @@ def make_session(magnitude_at_angle, plane="XZ"):
             "plane": plane,
             "pattern": [
                 {"angleDeg": angle, "magnitudeDb": magnitude_at_angle(angle)}
-                for angle in range(PHI_COUNT)
+                for index in range(sample_count)
+                for angle in [index * step_deg]
             ],
         }],
         "computed": {"directivityDb": None, "efficiency": None},
     }
+
+
+@pytest.mark.parametrize(
+    ("step_deg", "theta_count", "phi_count"),
+    [(1.0, 181, 360), (0.5, 361, 720), (0.2, 901, 1800)],
+)
+def test_revolution_grid_dimensions_follow_requested_step(step_deg, theta_count, phi_count):
+    session = make_session(lambda angle: -abs(angle - 90), step_deg=step_deg)
+
+    result = reconstruct_revolution(session, angular_step_deg=step_deg)
+
+    assert result["angular_step_deg"] == step_deg
+    assert len(result["magnitude_db"]) == theta_count * phi_count
+    assert result["magnitude_db"][round(90 / step_deg) * phi_count] == pytest.approx(0.0)
+    for pole_row in (0, theta_count - 1):
+        start = pole_row * phi_count
+        assert len(set(result["magnitude_db"][start:start + phi_count])) == 1
 
 
 def row(result, theta):

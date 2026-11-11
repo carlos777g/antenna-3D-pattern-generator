@@ -127,9 +127,14 @@ output/
 }
 ```
 
-`pattern` siempre tiene exactamente 360 entradas, con `angleDeg` de `0..359` a
-resolución de 1°. `magnitudeDb` es `null` cuando no se encuentra ningún píxel
-del trazado en ese rayo.
+`pattern` cubre una vuelta completa con el paso `angularStepDeg` recibido en el
+protocolo Python; cuando se omite, el valor predeterminado es 1°. Las opciones
+de la interfaz son 1°, 0.5° y 0.2°. Por ejemplo, 0.5° produce 720 muestras de
+0° a 359.5°; 0.2° produce 1800 muestras de 0° a 359.8°. `magnitudeDb` es `null`
+cuando no se encuentra ningún píxel del trazado en ese rayo. `pattern3d` usa el
+mismo paso: 181×360, 361×720 y 901×1800, respectivamente. La opción más fina
+produce 1,621,800 magnitudes; puede aumentar el uso de memoria y el tiempo de
+procesamiento.
 
 `reconstructionMethod` y `computed` son `null` intencionadamente: la extracción
 no elige un método de reconstrucción ni calcula la directividad; esa tarea

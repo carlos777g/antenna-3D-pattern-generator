@@ -8,8 +8,8 @@ Consulta el [README.md](../../README.md) raíz para conocer la arquitectura y
 
 ## Qué hace este módulo
 
-Consume el bloque `pattern3d` de un documento de sesión —una cuadrícula
-esférica de magnitudes en dB con resolución de 1 grado— y deriva todo lo que
+Consume el bloque `pattern3d` de un documento de sesión —una cuadrícula esférica
+de magnitudes en dB con la resolución indicada en sus ejes— y deriva todo lo que
 renderiza. No realiza ninguna reconstrucción: ni interpolación, ni inferencia de
 simetría ni evaluación analítica. Esas tareas pertenecen a
 `python/reconstruction-service`.
@@ -28,6 +28,7 @@ pattern3d ──► validatePattern3d ──► GeometryBuilder ──► Buffer
 | `core/GeometryBuilder.ts` | `pattern3d` → `BufferGeometry` | yes |
 | `core/ColorMapper.ts` | magnitudes + `rangeDb` → colour attribute | yes |
 | `core/radiusMapping.ts` | dB → normalized radius | yes |
+| `core/patternProbe.ts` | Cartesian hit point → nearest original profile sample | yes |
 | `core/SceneManager.ts` | renderer, camera, controls lifecycle | no |
 | `hooks/useThreeScene.ts` | React ↔ `SceneManager` glue | no |
 | `components/*` | UI only, no mathematics | — |
@@ -62,6 +63,10 @@ MATLAB y HFSS.
 - **Mesh JSON** (RF-08): el buffer derivado —posiciones, índices y magnitudes
   en las coordenadas de la antena— para reutilización externa (CP-05, CP-06).
   Es únicamente un formato de salida; ningún servicio lo consume.
+- **Cursor probe**: al mover el cursor sobre la superficie se muestran los
+  ángulos `theta`/`phi` de la cuadrícula y la magnitud dB de la muestra más
+  cercana del perfil 2D original (`views[].pattern`). La malla sigue usando el
+  perfil 3D normalizado, por lo que leer el valor de origen no altera su forma.
 
 ## Desarrollo
 

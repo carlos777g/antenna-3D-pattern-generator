@@ -223,10 +223,13 @@ Notas:
   la reconstrucción. Sus reglas completas están en `docs/data-schema.md`.
 - `schemaVersion` es `1`. Un consumidor que lea una versión desconocida rechaza
   el payload en lugar de adivinar su estructura.
-- `pattern` covers 0-359 degrees (360 samples) at a fixed **1 degree**
-  angular resolution, set at ingestion time. Any resampling to a
-  different resolution happens explicitly in the reconstruction step,
-  not silently at ingestion.
+- `views[].pattern` covers a full revolution at the configurable Python
+  resolution selected in the form (`1.0°`, `0.5°` or `0.2°`, default `1.0°`);
+  each sample carries its actual `angleDeg`. The reconstructed `pattern3d` uses
+  that same step: respectively 181×360, 361×720, or 901×1800.
+- Finer grids increase extraction and rendering cost. At `0.2°`, the response
+  contains 1,621,800 magnitudes. Under `revolution`, extra phi columns refine
+  axial mesh tessellation but do not add azimuthal measurement information.
 - `computed.directivityDb` and `computed.efficiency` are populated only when
   `metadata.antennaType` is in a supported list AND a reference gain value is
   present; the exact trigger rule is defined in `docs/data-schema.md`, not

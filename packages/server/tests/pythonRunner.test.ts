@@ -35,6 +35,9 @@ elif request.get("mode") == "failure":
     raise SystemExit(7)
 elif request.get("mode") == "timeout":
     time.sleep(2)
+elif request.get("mode") == "large-stdout":
+    print(" " * (9 * 1024 * 1024), end="")
+    print(json.dumps(json.loads('''${JSON.stringify(response)}''')))
 else:
     print(json.dumps(json.loads('''${JSON.stringify(response)}''')))
 `,
@@ -60,6 +63,7 @@ function request(mode: string) {
     provider: "test",
     plane: "XZ" as const,
     reconstructionMethod: "revolution" as const,
+    angularStepDeg: 1 as const,
     mode,
   };
 }
@@ -71,6 +75,19 @@ describe("runPythonRequest", () => {
     await expect(
       runPythonRequest(request("stderr"), options(fake.entryPoint, fake.cwd)),
     ).resolves.toMatchObject({ schemaVersion: 1, reconstructionMethod: "revolution" });
+  });
+
+  it("accepts a response larger than 8 MiB when the configured limit is 32 MiB", async () => {
+    const fake = await fakePython();
+    const runnerOptions = {
+      ...options(fake.entryPoint, fake.cwd),
+      timeoutMs: 10_000,
+      maxOutputBytes: 32 * 1024 * 1024,
+    };
+
+    await expect(
+      runPythonRequest(request("large-stdout"), runnerOptions),
+    ).resolves.toMatchObject({ schemaVersion: 1 });
   });
 
   it("rejects malformed stdout", async () => {

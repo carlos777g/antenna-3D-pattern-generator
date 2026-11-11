@@ -53,9 +53,9 @@ data/sessions/{uuid}.json        runtime session storage, gitignored
   index file — the system is multi-user, and a shared mutable file is
   a race condition. Listing sessions is done by reading the directory.
 - **Data contract**: `docs/data-schema.md` is the source of truth for
-  the unified JSON shape (camelCase field names, 1-degree angular
-  resolution). A schema change is made there first, then propagated to
-  `packages/server` and `python/reconstruction-service`.
+  the unified JSON shape (camelCase field names and supported configurable
+  angular steps for views and `pattern3d`). A schema change is made there first,
+  then propagated to `packages/server` and `python/reconstruction-service`.
 
 ## Testing
 

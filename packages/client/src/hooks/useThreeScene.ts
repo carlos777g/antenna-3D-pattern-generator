@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { Pattern3dError, type Pattern3d } from "schema";
+import { Pattern3dError, type Pattern3d, type PatternSample } from "schema";
 import { SceneManager } from "../core/SceneManager";
 import { GeometryBuilder } from "../core/GeometryBuilder";
 import { ColorMapper, HEATMAP_RANGE_DB } from "../core/ColorMapper";
 import { DEFAULT_RADIUS_GAMMA } from "../core/radiusMapping";
+import type { PatternProbe } from "../core/patternProbe";
+
+const NOOP_PROBE = (): void => {};
 
 /**
  * useThreeScene
@@ -18,6 +21,8 @@ export function useThreeScene(
   pattern: Pattern3d | null,
   floorDb: number,
   radiusGamma: number = DEFAULT_RADIUS_GAMMA,
+  onProbe: (probe: PatternProbe | null) => void = NOOP_PROBE,
+  sourcePattern: PatternSample[] | null = null,
 ): { error: string | null; sceneRef: RefObject<SceneManager | null> } {
   const sceneRef = useRef<SceneManager | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +70,9 @@ export function useThreeScene(
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const manager = sceneRef.current;
-    if (!manager || !pattern) return;
+    if (!manager) return;
+    manager.setProbeTarget(pattern, sourcePattern, onProbe);
+    if (!pattern) return;
 
     try {
       const geometry = GeometryBuilder.buildRadiationPattern(pattern, {
@@ -87,7 +94,7 @@ export function useThreeScene(
           : String(caught),
       );
     }
-  }, [pattern, floorDb, radiusGamma]);
+  }, [pattern, floorDb, radiusGamma, onProbe, sourcePattern]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   return { error, sceneRef };

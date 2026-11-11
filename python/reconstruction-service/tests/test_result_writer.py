@@ -15,7 +15,7 @@ CAMEL_CASE = re.compile(r"^[a-z][a-zA-Z0-9]*$")
 
 def make_samples(count=EXPECTED_SAMPLE_COUNT):
     return [
-        {"angle_deg": float(i), "magnitude_db": -float(i) / 10}
+        {"angle_deg": 360.0 * i / count, "magnitude_db": -float(i) / 10}
         for i in range(count)
     ]
 
@@ -54,13 +54,13 @@ def test_every_key_is_camelcase():
     assert offenders == []
 
 
-def test_pattern_has_360_entries_covering_0_to_359():
+def test_pattern_preserves_extraction_samples_and_fractional_angles():
     payload = build_pattern_payload(
-        provider="taoglas", plane="XZ", samples=make_samples()
+        provider="taoglas", plane="XZ", samples=make_samples(720)
     )
     pattern = payload["views"][0]["pattern"]
-    assert len(pattern) == 360
-    assert [p["angleDeg"] for p in pattern] == [float(i) for i in range(360)]
+    assert len(pattern) == 720
+    assert [p["angleDeg"] for p in pattern] == [i * 0.5 for i in range(720)]
 
 
 def test_reconstruction_method_and_computed_are_null():
@@ -92,8 +92,10 @@ def test_null_magnitudes_survive_the_mapping():
 
 
 def test_wrong_sample_count_is_rejected():
-    with pytest.raises(ValueError, match="Expected 360 samples"):
-        build_pattern_payload(provider="taoglas", plane="XZ", samples=make_samples(180))
+    with pytest.raises(ValueError, match="angles must cover one revolution"):
+        build_pattern_payload(
+            provider="taoglas", plane="XZ", samples=make_samples(360)[:-1]
+        )
 
 
 def test_invalid_plane_is_rejected():
@@ -109,5 +111,5 @@ def test_write_pattern_json_round_trips(tmp_path):
     with open(path, encoding="utf-8") as f:
         loaded = json.load(f)
     assert loaded["metadata"]["provider"] == "taoglas"
-    assert len(loaded["views"][0]["pattern"]) == 360
+    assert len(loaded["views"][0]["pattern"]) == EXPECTED_SAMPLE_COUNT
     assert path.endswith("taoglas-1.json")

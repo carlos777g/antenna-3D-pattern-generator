@@ -85,6 +85,22 @@ def test_emitted_json_satisfies_the_contract(entry, tmp_path, datasheets_dir):
     assert [p["angleDeg"] for p in pattern] == [float(i) for i in range(360)]
 
 
+@pytest.mark.parametrize(("step", "count", "last_angle"), [(0.5, 720, 359.5), (0.2, 1800, 359.8)])
+def test_extraction_resolution_can_be_selected_per_request(
+    step, count, last_angle, tmp_path, datasheets_dir
+):
+    result = process_single_image(
+        "datasheets/taoglas-1.png", "taoglas", "XZ", output_dir=tmp_path,
+        angular_step_deg=step,
+    )
+
+    with open(result["json_path"], encoding="utf-8") as stream:
+        pattern = json.load(stream)["views"][0]["pattern"]
+    assert len(pattern) == count
+    assert pattern[0]["angleDeg"] == 0.0
+    assert pattern[-1]["angleDeg"] == last_angle
+
+
 @pytest.mark.parametrize("entry", PROCESSING_QUEUE, ids=QUEUE_IDS)
 def test_magnitudes_stay_inside_the_declared_db_scale(entry, tmp_path, datasheets_dir):
     """
