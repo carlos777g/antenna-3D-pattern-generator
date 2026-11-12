@@ -5,6 +5,7 @@ import { GeometryBuilder } from "./core/GeometryBuilder";
 import { buildMeshExport } from "./core/meshExport";
 import {
   submitReconstruction,
+  submitJsonReconstruction,
   type ReconstructionInput,
 } from "./core/reconstructionService";
 import { useThreeScene } from "./hooks/useThreeScene";
@@ -52,6 +53,26 @@ export default function App() {
     setRequestError(null);
     try {
       const session = await submitReconstruction(input);
+      setPattern(session.pattern3d ?? null);
+      setSourcePattern(session.views[0]?.pattern ?? null);
+      setProbe(null);
+      setFrontBackDifferenceDb(session.diagnostics?.frontBackDifferenceDb ?? null);
+    } catch (caught) {
+      setRequestError(String(caught));
+      setPattern(null);
+      setSourcePattern(null);
+      setProbe(null);
+      setFrontBackDifferenceDb(null);
+    } finally {
+      setRequestLoading(false);
+    }
+  };
+
+  const handleJsonReconstruction = async (file: File) => {
+    setRequestLoading(true);
+    setRequestError(null);
+    try {
+      const session = await submitJsonReconstruction(file);
       setPattern(session.pattern3d ?? null);
       setSourcePattern(session.views[0]?.pattern ?? null);
       setProbe(null);
@@ -115,6 +136,7 @@ export default function App() {
       >
         <ReconstructionForm
           onSubmit={handleReconstruction}
+          onJsonSubmit={handleJsonReconstruction}
           loading={requestLoading}
           error={requestError}
         />

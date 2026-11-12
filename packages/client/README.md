@@ -1,7 +1,7 @@
 # Client (React + Three.js)
 
-Frontend del navegador: formularios de entrada, visualización 3D interactiva de
-un patrón de radiación reconstruido y exportación.
+Frontend del navegador: formularios de entrada por imagen o JSON extraído,
+visualización 3D interactiva de un patrón de radiación reconstruido y exportación.
 
 Consulta el [README.md](../../README.md) raíz para conocer la arquitectura y
 [docs/data-schema.md](../../docs/data-schema.md) para el contrato de datos.
@@ -67,6 +67,12 @@ MATLAB y HFSS.
   ángulos `theta`/`phi` de la cuadrícula y la magnitud dB de la muestra más
   cercana del perfil 2D original (`views[].pattern`). La malla sigue usando el
   perfil 3D normalizado, por lo que leer el valor de origen no altera su forma.
+
+## Reconstrucción desde JSON
+
+El formulario permite seleccionar un JSON de extracción 2D y enviarlo a
+`/api/reconstruction/from-json`. El servidor debe iniciarse con
+`ENABLE_JSON_RECONSTRUCTION=true`; esta ruta no está disponible por defecto.
 
 ## Desarrollo
 

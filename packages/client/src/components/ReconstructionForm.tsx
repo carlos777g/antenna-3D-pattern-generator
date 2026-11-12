@@ -7,10 +7,12 @@ import {
 
 export function ReconstructionForm({
   onSubmit,
+  onJsonSubmit = () => {},
   loading,
   error,
 }: {
   onSubmit: (input: ReconstructionInput) => Promise<void> | void;
+  onJsonSubmit?: (file: File) => Promise<void> | void;
   loading: boolean;
   error: string | null;
 }) {
@@ -21,6 +23,8 @@ export function ReconstructionForm({
   const [plane, setPlane] = useState<"XZ" | "YZ">("XZ");
   const [angularStepDeg, setAngularStepDeg] = useState<AngularStepDeg>(1);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [jsonFile, setJsonFile] = useState<File | null>(null);
+  const [jsonValidationError, setJsonValidationError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,7 +45,8 @@ export function ReconstructionForm({
   }
 
   return (
-    <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
+    <div className="flex flex-col gap-5">
+      <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
       <h2 className="text-[#7b7bff] text-sm font-bold border-b border-[#333] pb-2">
         Reconstruction
       </h2>
@@ -123,11 +128,43 @@ export function ReconstructionForm({
       >
         {loading ? "Reconstructing…" : "Reconstruct"}
       </button>
-      {(validationError ?? error) && (
-        <p role="alert" className="text-[11px] text-[#ff8080]">
-          {validationError ?? error}
-        </p>
-      )}
-    </form>
+      </form>
+      <section className="flex flex-col gap-3 border-t border-[#333] pt-4">
+        <h3 className="text-[#7b7bff] text-xs font-bold">Reconstruct from JSON</h3>
+        <label className="text-[11px] text-[#aaa]" htmlFor="pattern-json">
+          Extracted 2D pattern JSON
+        </label>
+        <input
+          id="pattern-json"
+          type="file"
+          accept=".json,application/json"
+          onChange={(event) => {
+            setJsonFile(event.target.files?.[0] ?? null);
+            setJsonValidationError(null);
+          }}
+          className="text-[11px]"
+        />
+        <button
+          type="button"
+          disabled={loading || !jsonFile}
+          onClick={async () => {
+            if (!jsonFile) {
+              setJsonValidationError("Select an extracted pattern JSON file first.");
+              return;
+            }
+            setJsonValidationError(null);
+            await onJsonSubmit(jsonFile);
+          }}
+          className="bg-[#343477] hover:bg-[#484891] disabled:opacity-50 p-2 text-xs"
+        >
+          {loading ? "Loading JSON…" : "Load JSON pattern"}
+        </button>
+        {(jsonValidationError ?? validationError ?? error) && (
+          <p role="alert" className="text-[11px] text-[#ff8080]">
+            {jsonValidationError ?? validationError ?? error}
+          </p>
+        )}
+      </section>
+    </div>
   );
 }

@@ -29,6 +29,27 @@ export async function submitReconstruction(
     method: "POST",
     body: form,
   });
+  return readReconstructionResponse(response);
+}
+
+export async function submitJsonReconstruction(file: File): Promise<SessionDocument> {
+  let json: string;
+  try {
+    json = await file.text();
+    JSON.parse(json);
+  } catch {
+    throw new Error("Selected file does not contain valid JSON");
+  }
+
+  const response = await fetch("/api/reconstruction/from-json", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: json,
+  });
+  return readReconstructionResponse(response);
+}
+
+async function readReconstructionResponse(response: Response): Promise<SessionDocument> {
   if (!response.ok) {
     let message = `Reconstruction request failed: ${response.status}`;
     try {
