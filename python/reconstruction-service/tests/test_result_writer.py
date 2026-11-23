@@ -1,5 +1,6 @@
 # test_result_writer.py
 import json
+import math
 import re
 
 import pytest
@@ -7,6 +8,7 @@ import pytest
 from modules.result_writer import (
     EXPECTED_SAMPLE_COUNT,
     build_pattern_payload,
+    build_reconstruction_payload,
     write_pattern_json,
 )
 
@@ -113,3 +115,55 @@ def test_write_pattern_json_round_trips(tmp_path):
     assert loaded["metadata"]["provider"] == "taoglas"
     assert len(loaded["views"][0]["pattern"]) == EXPECTED_SAMPLE_COUNT
     assert path.endswith("taoglas-1.json")
+
+
+def test_patent_reconstruction_payload_contains_normalized_grid_and_diagnostics():
+    extracted = {
+        "schemaVersion": 1,
+        "sourceType": "image",
+        "plane": "XZ",
+        "metadata": {
+            "provider": "synthetic",
+            "antennaType": "test",
+            "polarization": "vertical",
+        },
+        "reconstructionMethod": None,
+        "views": [
+            {"plane": "XY", "frontAngleDeg": 15.0, "pattern": []},
+            {"plane": "XZ", "frontAngleDeg": 270.0, "pattern": []},
+        ],
+        "computed": {"directivityDb": None, "efficiency": None},
+    }
+    reconstruction = {
+        "magnitude_db": [0.0] * (181 * 360),
+        "range_db": {"min": 0.0, "max": 0.0},
+        "symmetry_assumption": "none",
+        "angular_step_deg": 1.0,
+        "normalization_fallback_used": True,
+        "clamped_sample_count": 12,
+        "equator_max_deviation_db": 2.25,
+        "north_pole_phi_variance": 0.003,
+        "south_pole_phi_variance": 0.004,
+    }
+
+    payload = build_reconstruction_payload(extracted, reconstruction, "patent")
+
+    assert payload["reconstructionMethod"] == "patent"
+    assert payload["pattern3d"]["thetaDeg"] == {
+        "start": 0, "stop": 180, "stepDeg": 1.0, "count": 181,
+    }
+    assert payload["pattern3d"]["phiDeg"] == {
+        "start": 0, "stop": 359.0, "stepDeg": 1.0, "count": 360,
+    }
+    assert len(payload["pattern3d"]["magnitudeDb"]) == 181 * 360
+    assert payload["pattern3d"]["symmetryAssumption"] == "none"
+    assert all(math.isfinite(value) for value in payload["pattern3d"]["magnitudeDb"])
+    assert max(payload["pattern3d"]["magnitudeDb"]) == 0.0
+    assert payload["diagnostics"] == {
+        "frontBackDifferenceDb": None,
+        "normalizationFallbackUsed": True,
+        "clampedSampleCount": 12,
+        "equatorMaxDeviationDb": 2.25,
+        "northPolePhiVariance": 0.003,
+        "southPolePhiVariance": 0.004,
+    }

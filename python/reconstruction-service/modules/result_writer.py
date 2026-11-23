@@ -84,7 +84,7 @@ def build_reconstruction_payload(
     reconstruction_method: str,
 ) -> dict:
     """Add a reconstruction result at the contract's camelCase boundary."""
-    if reconstruction_method != "revolution":
+    if reconstruction_method not in {"revolution", "patent"}:
         raise ValueError(
             f"Unsupported reconstruction method: {reconstruction_method}"
         )
@@ -118,9 +118,23 @@ def build_reconstruction_payload(
         "rangeDb": reconstruction["range_db"],
         "symmetryAssumption": reconstruction["symmetry_assumption"],
     }
-    payload["diagnostics"] = {
-        "frontBackDifferenceDb": reconstruction["front_back_difference_db"],
-    }
+    if reconstruction_method == "revolution":
+        payload["diagnostics"] = {
+            "frontBackDifferenceDb": reconstruction["front_back_difference_db"],
+        }
+    else:
+        payload["diagnostics"] = {
+            "frontBackDifferenceDb": None,
+            "normalizationFallbackUsed": reconstruction[
+                "normalization_fallback_used"
+            ],
+            "clampedSampleCount": reconstruction["clamped_sample_count"],
+            "equatorMaxDeviationDb": reconstruction[
+                "equator_max_deviation_db"
+            ],
+            "northPolePhiVariance": reconstruction["north_pole_phi_variance"],
+            "southPolePhiVariance": reconstruction["south_pole_phi_variance"],
+        }
     return payload
 
 

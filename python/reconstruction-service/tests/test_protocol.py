@@ -25,6 +25,32 @@ def extracted_session(plane="XZ"):
     }
 
 
+def patent_session(planes=("XY", "XZ"), top_level_plane="XZ"):
+    return {
+        "schemaVersion": 1,
+        "sourceType": "image",
+        "plane": top_level_plane,
+        "metadata": {
+            "provider": "synthetic",
+            "antennaType": "test",
+            "polarization": "vertical",
+        },
+        "reconstructionMethod": None,
+        "views": [
+            {
+                "plane": plane,
+                "frontAngleDeg": 25.5 if plane == "XY" else 270.0,
+                "pattern": [
+                    {"angleDeg": float(index), "magnitudeDb": 0.0}
+                    for index in range(360)
+                ],
+            }
+            for plane in planes
+        ],
+        "computed": {"directivityDb": None, "efficiency": None},
+    }
+
+
 def reconstruction_result(angular_step_deg=1.0):
     theta_count = round(180 / angular_step_deg) + 1
     phi_count = round(360 / angular_step_deg)
@@ -163,6 +189,81 @@ def test_process_request_rejects_xy_revolution(monkeypatch, tmp_path):
             "provider": "synthetic",
             "plane": "XY",
             "reconstructionMethod": "revolution",
+        })
+
+
+def test_process_request_reconstructs_prepared_patent_session_without_image_extraction(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "protocol.process_single_image",
+        lambda **_kwargs: (_ for _ in ()).throw(
+            AssertionError("patent JSON reconstruction must not extract one image")
+        ),
+    )
+
+    result = process_request({
+        "plane": "XZ",
+        "reconstructionMethod": "patent",
+        "angularStepDeg": 1.0,
+        "extractedSession": patent_session(),
+    })
+
+    assert result["reconstructionMethod"] == "patent"
+    assert result["plane"] == "XZ"
+    assert [view["plane"] for view in result["views"]] == ["XY", "XZ"]
+    assert [view["frontAngleDeg"] for view in result["views"]] == [25.5, 270.0]
+    assert result["pattern3d"]["symmetryAssumption"] == "none"
+    assert len(result["pattern3d"]["magnitudeDb"]) == 181 * 360
+    assert result["diagnostics"]["frontBackDifferenceDb"] is None
+    assert "normalizationFallbackUsed" in result["diagnostics"]
+
+
+@pytest.mark.parametrize(
+    ("planes", "top_level_plane", "message"),
+    [
+        (("XY", "XY"), "XZ", "one XY and one XZ"),
+        (("XY", "YZ"), "XZ", "one XY and one XZ"),
+        (("XY", "XZ"), "XY", "plane must be XZ"),
+    ],
+)
+def test_process_request_rejects_invalid_patent_view_roles(
+    planes, top_level_plane, message
+):
+    with pytest.raises(ProtocolError, match=message):
+        process_request({
+            "plane": "XZ",
+            "reconstructionMethod": "patent",
+            "extractedSession": patent_session(planes, top_level_plane),
+        })
+
+
+def test_process_request_rejects_invalid_patent_front_angle():
+    session = patent_session()
+    session["views"][0]["frontAngleDeg"] = 360.0
+
+    with pytest.raises(ProtocolError, match="front angle"):
+        process_request({
+            "plane": "XZ",
+            "reconstructionMethod": "patent",
+            "extractedSession": session,
+        })
+
+
+def test_patent_request_requires_an_extracted_two_view_session(monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        "protocol.process_single_image",
+        lambda **_kwargs: (_ for _ in ()).throw(
+            AssertionError("single-image extraction is not a patent input")
+        ),
+    )
+
+    with pytest.raises(ProtocolError, match="extractedSession"):
+        process_request({
+            "imagePath": str(tmp_path / "input.png"),
+            "provider": "synthetic",
+            "plane": "XZ",
+            "reconstructionMethod": "patent",
         })
 
 
