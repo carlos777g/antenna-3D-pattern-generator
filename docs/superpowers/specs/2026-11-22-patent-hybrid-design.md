@@ -1,0 +1,122 @@
+# Patent hybrid reconstruction design
+
+## Goal
+
+Implement the US7535425B2 two-cut hybrid reconstruction for prepared JSON
+sessions in the existing application. The first delivery accepts a horizontal
+XY cut and a vertical XZ cut, lets the user choose the frontal reference for
+each cut, reconstructs a spherical `pattern3d`, and reports algorithm-specific
+diagnostics. It does not add a two-image upload flow.
+
+## Accepted conventions
+
+- Use the project's power-ratio convention: convert input dB to linear power
+  before interpolation or formula evaluation.
+- Extracted `angleDeg` samples advance clockwise and cover one periodic turn.
+  Manufacturer extraction already calibrates the image rotation; no per-view
+  CW/CCW selector is added to the UI or session contract. The standalone
+  `AntennaCuts` API retains per-cut direction flags as required by the
+  mathematical API; the session adapter supplies `"cw"` for both cuts.
+- Add `frontAngleDeg` per view. It is the raw chart angle that the user aligns
+  with the canonical front. It defaults to `0` and must be finite in
+  `[0, 360)`; periodic indexing handles the wrap at 360 degrees.
+- For XY, canonical front is the boresight `+X`; for XZ, canonical front is the
+  equatorial direction `+X`. UI controls are independent because their raw
+  chart orientations need not match.
+- V1 accepts exactly XY + XZ. XY + YZ is rejected: a front-angle shift alone
+  cannot rotate the YZ meridian into the patent's XZ (`phi=0/180`) meridian.
+- The top-level `plane` remains the vertical plane (`XZ`) for patent sessions;
+  `views` identifies both actual cuts.
+- Use cubic smoothstep by default, with linear weight available through the
+  mathematical API.
+- Use `eps = 1e-6` linear gain for clamping and `tol = 1e-6` for the `gh(0)` /
+  `gh_max` fallback test. The same fallback normalization is used in the
+  rotation and correction terms, as required by `theory_patent.md`.
+- `hybrid_gain` returns the direct formula result without global normalization,
+  preserving the formula boundary invariants. The completed grid is clamped,
+  normalized to a 0 dB maximum, and serialized as `pattern3d`.
+
+## Data flow and components
+
+1. The existing JSON reconstruction UI accepts one combined session JSON with
+   two views and adds two numeric controls (front angle for XY and XZ), both
+   defaulting to `0°`.
+2. The JSON reconstruction API validates the session roles, sample coverage,
+   front angles, and requested angular step. It applies the UI values to the
+   corresponding views as `frontAngleDeg`, defaulting missing values to zero.
+3. The Node-to-Python request transports the two-view session and selects the
+   `patent` reconstruction method. Errors in role assignment or cut shape are
+   returned as controlled client errors.
+4. Python dispatches to a pure `reconstruction/patent.py` module. The module
+   exposes `AntennaCuts`, vectorized `hybrid_gain(cuts, theta, phi, *,
+   weight="cubic")`, and `build_grid(d_theta_deg, d_phi_deg)`. It periodically
+   reindexes each input cut around its declared front angle, converts dB to
+   linear power, linearly interpolates missing angular samples in linear space,
+   applies the canonical Eq. 9 formula, clamps non-positive/too-small outputs,
+   and converts the result back to dB.
+5. The reconstruction pipeline evaluates the complete theta/phi mesh,
+   normalizes its clamped linear values to a maximum of one, converts to dB,
+   and emits the established row-major pattern contract with
+   `symmetryAssumption: "none"`.
+6. `docs/data-schema.md` is updated first, then the shared TypeScript schema,
+   server parsing/types, Python writer/protocol, and client API/types are kept
+   aligned. `schemaVersion` remains 1 because the new per-view angle is
+   optional, defaults to zero, and the existing session shape remains readable.
+
+## Diagnostics
+
+The patent result adds method-specific optional diagnostics:
+
+- `normalizationFallbackUsed`: whether `gh(0)` triggered the `gh_max` fallback.
+- `clampedSampleCount`: number of raw grid samples raised to `eps` before final
+  normalization.
+- `equatorMaxDeviationDb`: maximum absolute difference between the raw hybrid
+  equator and the horizontal cut, measured in dB; it is informational and is
+  not forced to zero when boundary values disagree.
+- `northPolePhiVariance` and `southPolePhiVariance`: variance across azimuth of
+  the final normalized linear gains at the two poles.
+- A swapped-cuts comparison metric is reported by a synthetic property test;
+  swapping roles is not an accepted input mode and is not presented as an
+  application diagnostic.
+
+## Validation and error handling
+
+- Reject anything other than exactly two views, one XY and one XZ, including
+  XY+YZ, duplicate roles, or inconsistent top-level `plane`.
+- Require finite, uniformly spaced angular samples covering a full periodic
+  revolution. Require finite magnitudes and front angles in `[0, 360)` at the
+  API boundary; periodic indexing handles wraparound without accepting
+  out-of-range values silently.
+- Interpolate periodic gaps in linear power, not dB. No Python loop may iterate
+  over individual query samples in `hybrid_gain`.
+- A near-null horizontal front uses `gh_max` for both formula terms and sets
+  `normalizationFallbackUsed`; the documented consequence at `phi=0` is
+  retained.
+- Clamp non-positive or sub-epsilon formula outputs and report their count.
+  The final output must contain only finite values and have a maximum of 0 dB.
+- Do not force the equator to match `gh`, and do not force the poles to be
+  azimuthally invariant; report their deviations/variance instead.
+
+## Test strategy
+
+Python unit tests cover: both weight functions and endpoint/symmetry/monotonicity
+properties; front and back meridian invariants; zero correction; isotropic
+inputs; Eq. 9 versus the printed form when `gh(0) == 1`; equator mismatch
+diagnostics; finite output and dB round-trip; cubic C1 behavior; pole variance;
+fallback behavior; periodic interpolation; and swapped-role measurement without
+asserting equality. Synthetic input cuts keep tests deterministic.
+
+Integration tests exercise Python protocol dispatch and payload writing for a
+two-view patent session, plus controlled rejection of invalid roles. Server
+tests cover JSON request validation and persistence; client tests cover the two
+angle controls, defaults, and request serialization. Run the existing Python,
+server, schema, and client suites after implementation.
+
+## Out of scope for this delivery
+
+- Uploading/extracting two images in one request.
+- XY + YZ coordinate-frame rotation.
+- Analytic input, non-orthogonal cuts, more than two cuts, mechanical tilt,
+  polarization/frequency effects, and rendering changes.
+- Matching patent terrain-coverage figures or claiming a physically unique
+  reconstruction.
