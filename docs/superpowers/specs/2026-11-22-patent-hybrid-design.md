@@ -17,6 +17,9 @@ diagnostics. It does not add a two-image upload flow.
   CW/CCW selector is added to the UI or session contract. The standalone
   `AntennaCuts` API retains per-cut direction flags as required by the
   mathematical API; the session adapter supplies `"cw"` for both cuts.
+- Positive physical azimuth advances from `+X` toward `+Y`, and positive
+  elevation advances toward `+Z`; CW raw chart samples therefore map as
+  `raw = frontAngleDeg - physicalAngleDeg`, while CCW maps with plus.
 - Add `frontAngleDeg` per view. It is the raw chart angle that the user aligns
   with the canonical front. It defaults to `0` and must be finite in
   `[0, 360)`; periodic indexing handles the wrap at 360 degrees.

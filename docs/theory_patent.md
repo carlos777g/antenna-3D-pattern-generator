@@ -20,6 +20,10 @@ patent, the deviation is marked PROJECT DECISION.
 - gh is a SHAPE TEMPLATE, not a literal equatorial cross-section (patent, Eq. 5 discussion).
   Only the ratios gh(phi)/gh(0) and gh(pi)/gh(0) are used.
 - Input direction (CW or CCW) is an explicit parameter for each cut: phi = +/- phi'.
+- PROJECT DECISION: positive physical azimuth advances from +X toward +Y, and
+  positive elevation advances toward +Z. Therefore CW raw chart angles map to
+  decreasing physical angles (`raw = frontAngleDeg - physicalAngleDeg`); CCW
+  raw chart angles map to increasing physical angles.
 - Interpolate missing angles linearly, in the linear domain, with periodic wrap.
 
 ## Units

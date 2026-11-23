@@ -97,9 +97,13 @@ over one periodic turn. Each view may carry a user-selected `frontAngleDeg`
 (finite in `[0, 360)`, default `0`), identifying which raw chart angle is the
 front. For XY this aligns the boresight `+X` with `phi=0`; for XZ it aligns the
 front equator with elevation `theta=0`. The session adapter passes CW direction
-for both views. The mathematical API still accepts an explicit direction flag
-per cut for direct use. Resample periodically in linear power after applying
-the selected front reference; never guess manufacturer orientation silently.
+for both views. Positive physical azimuth advances from +X toward +Y, and
+positive elevation advances toward +Z. Thus CW raw chart angles map to
+decreasing physical angles (`raw = frontAngleDeg - physicalAngleDeg`); CCW maps
+to increasing physical angles. The mathematical API still accepts an explicit
+direction flag per cut for direct use. Resample periodically in linear power
+after applying the selected front reference; never guess manufacturer
+orientation silently.
 
 ### 2.2 Front/back lobe mapping (patent Eq. 2)
 
