@@ -27,6 +27,9 @@ diagnostics. It does not add a two-image upload flow.
   cannot rotate the YZ meridian into the patent's XZ (`phi=0/180`) meridian.
 - The top-level `plane` remains the vertical plane (`XZ`) for patent sessions;
   `views` identifies both actual cuts.
+- The patent formula's `theta` is elevation in `[-90°, 90°]`; the output
+  contract's `thetaDeg` is polar angle from `+Z` in `[0°, 180°]`. For each
+  output row, evaluate the formula at `elevation = 90° - thetaPolar`.
 - Use cubic smoothstep by default, with linear weight available through the
   mathematical API.
 - Use `eps = 1e-6` linear gain for clamping and `tol = 1e-6` for the `gh(0)` /
@@ -59,8 +62,10 @@ diagnostics. It does not add a two-image upload flow.
    applies the canonical Eq. 9 formula, clamps non-positive/too-small outputs,
    and converts the result back to dB.
 5. The reconstruction pipeline evaluates the complete theta/phi mesh,
-   normalizes its clamped linear values to a maximum of one, converts to dB,
-   and emits the established row-major pattern contract with
+   maps each contract polar row to patent elevation using
+   `elevation = 90° - thetaPolar`, normalizes its clamped linear values to a
+   maximum of one, converts to dB, and emits the established row-major pattern
+   contract with
    `symmetryAssumption: "none"`.
 6. `docs/data-schema.md` is updated first, then the shared TypeScript schema,
    server parsing/types, Python writer/protocol, and client API/types are kept
