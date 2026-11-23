@@ -86,24 +86,20 @@ formula:
 - **Horizontal pattern `gh(phi')`**: a full 360-degree azimuth cut,
   lying in the equatorial (X-Y) plane.
 
-**Decision (must be confirmed before implementation):** in our unified
-contract, a `patent` reconstruction uses exactly two views. We map
-`plane: "XY"` to the horizontal role (`gh`) and `plane: "XZ"` or
-`plane: "YZ"` to the vertical role (`gv`). If both submitted views are
-vertical-type planes (e.g. XZ and YZ, no XY present), this mapping does
-not apply and reconstruction must be rejected with a validation error —
-the patent method requires one view in each role, not two views of the
-same role.
+**Decision:** a `patent` reconstruction uses exactly two views: XY maps to
+horizontal `gh`, and XZ maps to vertical `gv`. V1 rejects XY+YZ because changing
+the front angle alone cannot rotate the YZ meridian into the XZ prime meridian
+(`phi=0/180`). The top-level `plane` remains XZ for these sessions, while
+`views` contains both cuts.
 
-**Open item, not yet resolved:** the patent's front/back mapping (Eq. 2
-below) assumes a known relationship between the manufacturer's raw
-angle convention (0-360 degrees, some starting direction, clockwise or
-counterclockwise) and `theta`/`phi` as defined here. Our unified
-contract's `angleDeg` does not currently encode direction or which
-angle corresponds to boresight. This must be resolved (either a fixed
-convention documented here, or an added metadata field) before the
-patent method can be implemented correctly — do not assume a default
-silently.
+**Angle convention decision:** extracted `angleDeg` values advance clockwise
+over one periodic turn. Each view may carry a user-selected `frontAngleDeg`
+(finite in `[0, 360)`, default `0`), identifying which raw chart angle is the
+front. For XY this aligns the boresight `+X` with `phi=0`; for XZ it aligns the
+front equator with elevation `theta=0`. The session adapter passes CW direction
+for both views. The mathematical API still accepts an explicit direction flag
+per cut for direct use. Resample periodically in linear power after applying
+the selected front reference; never guess manufacturer orientation silently.
 
 ### 2.2 Front/back lobe mapping (patent Eq. 2)
 
@@ -228,11 +224,18 @@ feature needs single-direction gain without the mesh.
    the input `pattern` arrays are 1-degree, the output mesh resolution
    is a separate parameter that may differ, e.g. the patent's own
    examples use 1 degree in theta and 6 degrees in phi for performance).
-2. For each `thetaP` row, compute `G_new(thetaP, phi)` for all `phi`
-   using Sections 2.3-2.6, in linear gain.
-3. Convert each `G_new` value back to dB (Section "Critical
-   implementation requirement").
-4. Convert each `(theta, phi, magnitudeDb)` triple to Cartesian
+2. The formula's `thetaP` is elevation from the X-Y plane, while contract
+   `thetaDeg` is polar angle from +Z. For each contract row, evaluate at
+   `thetaP = 90 degrees - thetaDeg`; `phi=0` remains the +X boresight.
+3. Compute `G_new(thetaP, phi)` for all `phi` using Sections 2.3-2.6 in linear
+   gain. Clamp formula outputs to `eps=1e-6`, count clamped samples, and measure
+   pole azimuthal variance on the clamped raw linear grid. Replace each pole row
+   with its mean linear gain to satisfy the shared constant-pole-row contract.
+4. Normalize the completed grid by its maximum linear value, then convert to dB
+   (Section "Critical implementation requirement"). `hybrid_gain` itself does
+   not apply this global grid normalization so its meridian formula invariants
+   remain directly testable.
+5. Convert each `(theta, phi, magnitudeDb)` triple to Cartesian
    `(x, y, z)` using the same mapping as the revolution method (Section
    1), with `r` in linear gain.
 5. Connect adjacent grid points into triangular or quad faces to form
@@ -271,7 +274,10 @@ without adding an entry.
 | Decision | Resolution | Status |
 |---|---|---|
 | dB vs. linear gain in the algorithm's math | Convert to linear at the module boundary; never operate on dB directly | Resolved |
-| Which `plane` maps to `gv` vs `gh` | XY -> horizontal (`gh`); XZ or YZ -> vertical (`gv`) | Resolved, pending confirmation |
-| Raw angle convention (direction, boresight zero) vs. `theta`/`phi` | Not yet defined in the unified contract | **Open — blocks implementation** |
+| Which `plane` maps to `gv` vs `gh` in v1 | XY -> horizontal (`gh`); XZ -> vertical (`gv`); reject XY+YZ until its meridian rotation is designed | Resolved |
+| Raw angle reference and direction | Clockwise samples; user supplies optional per-view `frontAngleDeg` (default 0); session adapter sets CW direction | Resolved |
+| Patent elevation to output polar theta | Evaluate each output polar row at `elevation = 90 degrees - thetaPolar` | Resolved |
 | Transition function | Cubic smoothstep (`W_cubic`) by default | Resolved |
+| Fallback and clamp defaults | `tol = 1e-6`, `eps = 1e-6`; fallback norm applies to both formula terms | Resolved |
+| Pole behavior | Report raw linear-gain variance, then collapse each pole row to its linear mean before grid normalization | Resolved |
 | More than 2 views / non-orthogonal views | Out of scope for this implementation | Resolved |

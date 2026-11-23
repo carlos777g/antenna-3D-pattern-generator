@@ -22,6 +22,10 @@ both, and in `packages/schema` if that package exists.
   internally by either service (e.g., Python internals may stay
   snake_case; the FastAPI response layer is responsible for the
   camelCase mapping at the boundary).
+- `views[].frontAngleDeg` is optional. For `patent`, it is the raw chart angle
+  selected by the user as the frontal reference for that view, finite in
+  `[0, 360)`. Missing values default to `0`. It is not a sample direction flag:
+  extracted `angleDeg` values still advance clockwise with periodic wrap.
 
 ## Schema versioning
 
@@ -43,7 +47,12 @@ alongside `views` in the same session document.
   "symmetryAssumption": "axial"
 },
 "diagnostics": {
-  "frontBackDifferenceDb": 2.5
+  "frontBackDifferenceDb": 2.5,
+  "normalizationFallbackUsed": false,
+  "clampedSampleCount": 12,
+  "equatorMaxDeviationDb": 1.8,
+  "northPolePhiVariance": 0.0004,
+  "southPolePhiVariance": 0.0007
 }
 ```
 
@@ -59,7 +68,8 @@ alongside `views` in the same session document.
   one, so it copies straight into a typed array.
 - **Poles.** The `theta = 0` and `theta = 180` rows must each hold `phiDeg.count`
   identical values. A consumer that receives a non-constant pole row
-  rejects the payload.
+  rejects the payload. For `patent`, variance is measured on the raw linear
+  gains before each pole row is collapsed to its mean linear gain.
 - **Seam.** The last phi column closes against `phi = 0`. Column 0 is **not**
   duplicated at the end of a row; the consumer closes the ring in its
   index buffer. Duplicating it produces a visible crack or shading seam.
@@ -77,7 +87,9 @@ alongside `views` in the same session document.
 - **`diagnostics`.** Optional method-specific measurements. The revolution
   method reports `frontBackDifferenceDb`, the maximum dB disagreement between
   opposing directions on the vertical cut. It does not change the axial output
-  profile.
+  profile. The patent method reports `normalizationFallbackUsed`,
+  `clampedSampleCount`, `equatorMaxDeviationDb`, `northPolePhiVariance`, and
+  `southPolePhiVariance`; `frontBackDifferenceDb` is `null` for that method.
 
 The contract deliberately carries no `x`/`y`/`z`, no index buffer, no
 colours and no radii. Those are derived by the renderer, because the

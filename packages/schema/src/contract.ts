@@ -26,6 +26,8 @@ export interface PatternSample {
 
 export interface PatternView {
   plane: Plane;
+  /** Raw chart angle aligned with the canonical front; defaults to 0. */
+  frontAngleDeg?: number;
   pattern: PatternSample[];
 }
 
@@ -44,6 +46,11 @@ export interface Pattern3d {
 
 export interface ReconstructionDiagnostics {
   frontBackDifferenceDb: number | null;
+  normalizationFallbackUsed?: boolean;
+  clampedSampleCount?: number;
+  equatorMaxDeviationDb?: number;
+  northPolePhiVariance?: number;
+  southPolePhiVariance?: number;
 }
 
 export interface SessionDocument {
