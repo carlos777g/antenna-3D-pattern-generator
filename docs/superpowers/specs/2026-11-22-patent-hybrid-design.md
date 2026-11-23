@@ -38,15 +38,19 @@ diagnostics. It does not add a two-image upload flow.
 
 ## Data flow and components
 
-1. The existing JSON reconstruction UI accepts one combined session JSON with
-   two views and adds two numeric controls (front angle for XY and XZ), both
+1. The existing JSON reconstruction UI accepts a session JSON and adds an
+   explicit method selector, defaulting to `revolution` to preserve current
+   behavior. Selecting `patent` requires one combined session with two views;
+   the UI also provides two numeric front-angle controls (XY and XZ), each
    defaulting to `0°`.
-2. The JSON reconstruction API validates the session roles, sample coverage,
-   front angles, and requested angular step. It applies the UI values to the
-   corresponding views as `frontAngleDeg`, defaulting missing values to zero.
-3. The Node-to-Python request transports the two-view session and selects the
-   `patent` reconstruction method. Errors in role assignment or cut shape are
-   returned as controlled client errors.
+2. The JSON reconstruction API validates the selected method, session roles,
+   sample coverage, front angles, and requested angular step. For `patent`, it
+   applies the UI values to the corresponding views as `frontAngleDeg`,
+   defaulting missing values to zero. Existing one-view `revolution` JSON
+   reconstruction remains supported.
+3. The Node-to-Python request transports the extracted session and the selected
+   reconstruction method. Errors in role assignment or cut shape are returned
+   as controlled client errors.
 4. Python dispatches to a pure `reconstruction/patent.py` module. The module
    exposes `AntennaCuts`, vectorized `hybrid_gain(cuts, theta, phi, *,
    weight="cubic")`, and `build_grid(d_theta_deg, d_phi_deg)`. It periodically
@@ -81,8 +85,10 @@ The patent result adds method-specific optional diagnostics:
 
 ## Validation and error handling
 
-- Reject anything other than exactly two views, one XY and one XZ, including
-  XY+YZ, duplicate roles, or inconsistent top-level `plane`.
+- For `patent`, reject anything other than exactly two views, one XY and one
+  XZ, including XY+YZ, duplicate roles, or inconsistent top-level `plane`.
+- Preserve `revolution` for exactly one vertical view; never infer the selected
+  reconstruction method from view count.
 - Require finite, uniformly spaced angular samples covering a full periodic
   revolution. Require finite magnitudes and front angles in `[0, 360)` at the
   API boundary; periodic indexing handles wraparound without accepting
