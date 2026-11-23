@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import {
   ANGULAR_STEP_OPTIONS,
   type AngularStepDeg,
+  type JsonReconstructionOptions,
   type ReconstructionInput,
 } from "../core/reconstructionService";
 
@@ -12,7 +13,7 @@ export function ReconstructionForm({
   error,
 }: {
   onSubmit: (input: ReconstructionInput) => Promise<void> | void;
-  onJsonSubmit?: (file: File) => Promise<void> | void;
+  onJsonSubmit?: (file: File, options: JsonReconstructionOptions) => Promise<void> | void;
   loading: boolean;
   error: string | null;
 }) {
@@ -25,6 +26,9 @@ export function ReconstructionForm({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [jsonFile, setJsonFile] = useState<File | null>(null);
   const [jsonValidationError, setJsonValidationError] = useState<string | null>(null);
+  const [jsonReconstructionMethod, setJsonReconstructionMethod] = useState<"revolution" | "patent">("revolution");
+  const [horizontalFrontAngle, setHorizontalFrontAngle] = useState("0");
+  const [verticalFrontAngle, setVerticalFrontAngle] = useState("0");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,6 +135,48 @@ export function ReconstructionForm({
       </form>
       <section className="flex flex-col gap-3 border-t border-[#333] pt-4">
         <h3 className="text-[#7b7bff] text-xs font-bold">Reconstruct from JSON</h3>
+        <label className="text-[11px] text-[#aaa]" htmlFor="json-reconstruction-method">
+          Reconstruction method
+        </label>
+        <select
+          id="json-reconstruction-method"
+          value={jsonReconstructionMethod}
+          onChange={(event) => setJsonReconstructionMethod(event.target.value as "revolution" | "patent")}
+          className="bg-[#101020] border border-[#333] p-2 text-xs"
+        >
+          <option value="revolution">Revolution</option>
+          <option value="patent">Patent hybrid</option>
+        </select>
+        {jsonReconstructionMethod === "patent" && (
+          <>
+            <label className="text-[11px] text-[#aaa]" htmlFor="xy-front-angle">
+              XY front angle (degrees)
+            </label>
+            <input
+              id="xy-front-angle"
+              type="number"
+              min="0"
+              max="359.999999"
+              step="any"
+              value={horizontalFrontAngle}
+              onChange={(event) => setHorizontalFrontAngle(event.target.value)}
+              className="bg-[#101020] border border-[#333] p-2 text-xs"
+            />
+            <label className="text-[11px] text-[#aaa]" htmlFor="xz-front-angle">
+              XZ front angle (degrees)
+            </label>
+            <input
+              id="xz-front-angle"
+              type="number"
+              min="0"
+              max="359.999999"
+              step="any"
+              value={verticalFrontAngle}
+              onChange={(event) => setVerticalFrontAngle(event.target.value)}
+              className="bg-[#101020] border border-[#333] p-2 text-xs"
+            />
+          </>
+        )}
         <label className="text-[11px] text-[#aaa]" htmlFor="pattern-json">
           Extracted 2D pattern JSON
         </label>
@@ -152,8 +198,23 @@ export function ReconstructionForm({
               setJsonValidationError("Select an extracted pattern JSON file first.");
               return;
             }
+            const horizontalAngle = Number(horizontalFrontAngle);
+            const verticalAngle = Number(verticalFrontAngle);
+            if (
+              jsonReconstructionMethod === "patent" &&
+              (horizontalFrontAngle.trim() === "" || verticalFrontAngle.trim() === "" ||
+                !Number.isFinite(horizontalAngle) || horizontalAngle < 0 || horizontalAngle >= 360 ||
+                !Number.isFinite(verticalAngle) || verticalAngle < 0 || verticalAngle >= 360)
+            ) {
+              setJsonValidationError("Front angles must be finite values in [0, 360).");
+              return;
+            }
             setJsonValidationError(null);
-            await onJsonSubmit(jsonFile);
+            await onJsonSubmit(jsonFile, {
+              reconstructionMethod: jsonReconstructionMethod,
+              horizontalFrontAngleDeg: horizontalAngle,
+              verticalFrontAngleDeg: verticalAngle,
+            });
           }}
           className="bg-[#343477] hover:bg-[#484891] disabled:opacity-50 p-2 text-xs"
         >

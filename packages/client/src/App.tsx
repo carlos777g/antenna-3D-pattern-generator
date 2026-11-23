@@ -6,6 +6,7 @@ import { buildMeshExport } from "./core/meshExport";
 import {
   submitReconstruction,
   submitJsonReconstruction,
+  type JsonReconstructionOptions,
   type ReconstructionInput,
 } from "./core/reconstructionService";
 import { useThreeScene } from "./hooks/useThreeScene";
@@ -68,11 +69,14 @@ export default function App() {
     }
   };
 
-  const handleJsonReconstruction = async (file: File) => {
+  const handleJsonReconstruction = async (
+    file: File,
+    options: JsonReconstructionOptions,
+  ) => {
     setRequestLoading(true);
     setRequestError(null);
     try {
-      const session = await submitJsonReconstruction(file);
+      const session = await submitJsonReconstruction(file, options);
       setPattern(session.pattern3d ?? null);
       setSourcePattern(session.views[0]?.pattern ?? null);
       setProbe(null);

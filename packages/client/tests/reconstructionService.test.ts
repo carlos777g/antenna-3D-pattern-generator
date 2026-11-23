@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { submitReconstruction, type ReconstructionInput } from "../src/core/reconstructionService";
+import {
+  submitJsonReconstruction,
+  submitReconstruction,
+  type ReconstructionInput,
+} from "../src/core/reconstructionService";
 import { isotropic } from "./fixtures/makePattern3d";
 
 afterEach(() => {
@@ -102,5 +106,82 @@ describe("submitReconstruction", () => {
     );
 
     await expect(submitReconstruction(input())).rejects.toThrow(/pole|pattern/i);
+  });
+});
+
+describe("submitJsonReconstruction", () => {
+  const jsonSession = {
+    schemaVersion: 1,
+    sourceType: "image",
+    plane: "XZ",
+    metadata: { provider: "test", antennaType: null, polarization: null },
+    reconstructionMethod: null,
+    views: [
+      { plane: "XY", pattern: [{ angleDeg: 0, magnitudeDb: 0 }] },
+      { plane: "XZ", pattern: [{ angleDeg: 0, magnitudeDb: 0 }] },
+    ],
+    computed: { directivityDb: null, efficiency: null },
+  };
+
+  it("posts patent method and independent XY/XZ front angles", async () => {
+    const document = responseDocument();
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as {
+        reconstructionMethod: string;
+        views: Array<{ frontAngleDeg?: number }>;
+      };
+      expect(body.reconstructionMethod).toBe("patent");
+      expect(body.views[0]?.frontAngleDeg).toBe(12.5);
+      expect(body.views[1]?.frontAngleDeg).toBe(271);
+      return new Response(JSON.stringify(document), { status: 201 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      submitJsonReconstruction(
+        new File([JSON.stringify(jsonSession)], "pattern.json"),
+        {
+          reconstructionMethod: "patent",
+          horizontalFrontAngleDeg: 12.5,
+          verticalFrontAngleDeg: 271,
+        },
+      ),
+    ).resolves.toMatchObject({ reconstructionMethod: "revolution" });
+  });
+
+  it("preserves one-view revolution JSON while setting its selected method", async () => {
+    const oneViewSession = { ...jsonSession, views: [jsonSession.views[1]] };
+    const document = responseDocument();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body));
+        expect(body).toEqual({ ...oneViewSession, reconstructionMethod: "revolution" });
+        return new Response(JSON.stringify(document), { status: 201 });
+      }),
+    );
+
+    await submitJsonReconstruction(
+      new File([JSON.stringify(oneViewSession)], "pattern.json"),
+      {
+        reconstructionMethod: "revolution",
+        horizontalFrontAngleDeg: 0,
+        verticalFrontAngleDeg: 0,
+      },
+    );
+  });
+
+  it("rejects non-finite or out-of-range patent front angles before posting", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      submitJsonReconstruction(new File([JSON.stringify(jsonSession)], "pattern.json"), {
+        reconstructionMethod: "patent",
+        horizontalFrontAngleDeg: Number.NaN,
+        verticalFrontAngleDeg: 0,
+      }),
+    ).rejects.toThrow(/front angle/i);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

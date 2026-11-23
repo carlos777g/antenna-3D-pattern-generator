@@ -2,6 +2,11 @@ import { validatePattern3d, type Plane, type SessionDocument } from "schema";
 
 export const ANGULAR_STEP_OPTIONS = [1, 0.5, 0.2] as const;
 export type AngularStepDeg = (typeof ANGULAR_STEP_OPTIONS)[number];
+export interface JsonReconstructionOptions {
+  reconstructionMethod: "revolution" | "patent";
+  horizontalFrontAngleDeg: number;
+  verticalFrontAngleDeg: number;
+}
 
 export interface ReconstructionInput {
   image: File;
@@ -32,19 +37,56 @@ export async function submitReconstruction(
   return readReconstructionResponse(response);
 }
 
-export async function submitJsonReconstruction(file: File): Promise<SessionDocument> {
+export async function submitJsonReconstruction(
+  file: File,
+  options: JsonReconstructionOptions,
+): Promise<SessionDocument> {
   let json: string;
+  let payload: unknown;
   try {
     json = await file.text();
-    JSON.parse(json);
+    payload = JSON.parse(json) as unknown;
   } catch {
     throw new Error("Selected file does not contain valid JSON");
+  }
+
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    throw new Error("Selected JSON must contain a session object");
+  }
+  const session = payload as Record<string, unknown>;
+  session.reconstructionMethod = options.reconstructionMethod;
+
+  if (options.reconstructionMethod === "patent") {
+    const angles = [options.horizontalFrontAngleDeg, options.verticalFrontAngleDeg];
+    if (angles.some((angle) => !Number.isFinite(angle) || angle < 0 || angle >= 360)) {
+      throw new Error("Patent front angles must be finite values in [0, 360)");
+    }
+    const views = session.views;
+    if (!Array.isArray(views)) {
+      throw new Error("Patent JSON must contain XY and XZ views");
+    }
+    const horizontalView = views.find(
+      (view: unknown) => typeof view === "object" && view !== null &&
+        !Array.isArray(view) && (view as Record<string, unknown>).plane === "XY",
+    );
+    const verticalView = views.find(
+      (view: unknown) => typeof view === "object" && view !== null &&
+        !Array.isArray(view) && (view as Record<string, unknown>).plane === "XZ",
+    );
+    if (
+      typeof horizontalView !== "object" || horizontalView === null || Array.isArray(horizontalView) ||
+      typeof verticalView !== "object" || verticalView === null || Array.isArray(verticalView)
+    ) {
+      throw new Error("Patent JSON must contain XY and XZ views");
+    }
+    (horizontalView as Record<string, unknown>).frontAngleDeg = options.horizontalFrontAngleDeg;
+    (verticalView as Record<string, unknown>).frontAngleDeg = options.verticalFrontAngleDeg;
   }
 
   const response = await fetch("/api/reconstruction/from-json", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: json,
+    body: JSON.stringify(payload),
   });
   return readReconstructionResponse(response);
 }

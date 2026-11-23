@@ -55,4 +55,71 @@ describe("ReconstructionForm", () => {
 
     expect(screen.getByRole("alert").textContent).toContain("API failed");
   });
+
+  it("defaults JSON reconstruction to revolution and exposes patent angles at zero", async () => {
+    const onJsonSubmit = vi.fn<(file: File, options: {
+      reconstructionMethod: "revolution" | "patent";
+      horizontalFrontAngleDeg: number;
+      verticalFrontAngleDeg: number;
+    }) => Promise<void>>();
+    onJsonSubmit.mockResolvedValue(undefined);
+    render(
+      <ReconstructionForm
+        onSubmit={vi.fn()}
+        onJsonSubmit={onJsonSubmit}
+        loading={false}
+        error={null}
+      />,
+    );
+
+    expect((screen.getByRole("combobox", { name: /reconstruction method/i }) as HTMLSelectElement).value)
+      .toBe("revolution");
+    fireEvent.change(screen.getByLabelText(/extracted 2d pattern json/i), {
+      target: { files: [new File(["{}"], "pattern.json", { type: "application/json" })] },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: /reconstruction method/i }), {
+      target: { value: "patent" },
+    });
+
+    const horizontal = screen.getByRole("spinbutton", { name: /xy front angle/i }) as HTMLInputElement;
+    const vertical = screen.getByRole("spinbutton", { name: /xz front angle/i }) as HTMLInputElement;
+    expect(horizontal.value).toBe("0");
+    expect(vertical.value).toBe("0");
+
+    fireEvent.change(horizontal, { target: { value: "17.5" } });
+    fireEvent.change(vertical, { target: { value: "270" } });
+    fireEvent.click(screen.getByRole("button", { name: /load json pattern/i }));
+
+    await waitFor(() => expect(onJsonSubmit).toHaveBeenCalledOnce());
+    expect(onJsonSubmit.mock.calls[0]?.[1]).toEqual({
+      reconstructionMethod: "patent",
+      horizontalFrontAngleDeg: 17.5,
+      verticalFrontAngleDeg: 270,
+    });
+  });
+
+  it("does not submit patent JSON when a front angle is empty", async () => {
+    const onJsonSubmit = vi.fn();
+    render(
+      <ReconstructionForm
+        onSubmit={vi.fn()}
+        onJsonSubmit={onJsonSubmit}
+        loading={false}
+        error={null}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/extracted 2d pattern json/i), {
+      target: { files: [new File(["{}"], "pattern.json", { type: "application/json" })] },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: /reconstruction method/i }), {
+      target: { value: "patent" },
+    });
+    fireEvent.change(screen.getByRole("spinbutton", { name: /xy front angle/i }), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /load json pattern/i }));
+
+    expect(onJsonSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toMatch(/front angles/i);
+  });
 });
