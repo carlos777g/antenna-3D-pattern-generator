@@ -38,6 +38,9 @@ diagnostics. It does not add a two-image upload flow.
 - `hybrid_gain` returns the direct formula result without global normalization,
   preserving the formula boundary invariants. The completed grid is clamped,
   normalized to a 0 dB maximum, and serialized as `pattern3d`.
+- Measure each pole's azimuthal variance on the raw linear grid, then replace
+  that pole row with its linear-gain mean so the serialized `pattern3d` obeys
+  the contract's constant-pole-row requirement.
 
 ## Data flow and components
 
@@ -63,10 +66,10 @@ diagnostics. It does not add a two-image upload flow.
    and converts the result back to dB.
 5. The reconstruction pipeline evaluates the complete theta/phi mesh,
    maps each contract polar row to patent elevation using
-   `elevation = 90° - thetaPolar`, normalizes its clamped linear values to a
-   maximum of one, converts to dB, and emits the established row-major pattern
-   contract with
-   `symmetryAssumption: "none"`.
+   `elevation = 90° - thetaPolar`, clamps formula outputs to `eps`, measures
+   pole variance, replaces each pole row by its mean linear gain, normalizes the
+   resulting grid to a maximum of one, converts to dB, and emits the established
+   row-major pattern contract with `symmetryAssumption: "none"`.
 6. `docs/data-schema.md` is updated first, then the shared TypeScript schema,
    server parsing/types, Python writer/protocol, and client API/types are kept
    aligned. `schemaVersion` remains 1 because the new per-view angle is
@@ -77,13 +80,14 @@ diagnostics. It does not add a two-image upload flow.
 The patent result adds method-specific optional diagnostics:
 
 - `normalizationFallbackUsed`: whether `gh(0)` triggered the `gh_max` fallback.
-- `clampedSampleCount`: number of raw grid samples raised to `eps` before final
-  normalization.
+- `clampedSampleCount`: number of formula grid samples raised to `eps` before
+  pole-row collapse and final normalization.
 - `equatorMaxDeviationDb`: maximum absolute difference between the raw hybrid
   equator and the horizontal cut, measured in dB; it is informational and is
   not forced to zero when boundary values disagree.
 - `northPolePhiVariance` and `southPolePhiVariance`: variance across azimuth of
-  the final normalized linear gains at the two poles.
+  the raw linear gains at the two poles, measured before replacing each pole
+  row by its linear mean.
 - A swapped-cuts comparison metric is reported by a synthetic property test;
   swapping roles is not an accepted input mode and is not presented as an
   application diagnostic.
@@ -105,8 +109,9 @@ The patent result adds method-specific optional diagnostics:
   retained.
 - Clamp non-positive or sub-epsilon formula outputs and report their count.
   The final output must contain only finite values and have a maximum of 0 dB.
-- Do not force the equator to match `gh`, and do not force the poles to be
-  azimuthally invariant; report their deviations/variance instead.
+- Do not force the equator to match `gh`; report its deviation. Measure and
+  report pole variance before collapsing each output pole row to its mean linear
+  gain, as required by the `pattern3d` contract.
 
 ## Test strategy
 
