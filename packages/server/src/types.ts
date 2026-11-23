@@ -10,14 +10,23 @@ interface PythonRequestBase {
   antennaType?: string;
   polarization?: string;
   plane: "XZ" | "YZ";
-  reconstructionMethod: "revolution";
   angularStepDeg: 1 | 0.5 | 0.2;
   outputDir?: string;
 }
 
 export type PythonRequest = PythonRequestBase & (
-  | { imagePath: string; provider: string; extractedSession?: never }
-  | { extractedSession: SessionDocument; imagePath?: never; provider?: never }
+  | {
+      reconstructionMethod: "revolution";
+      imagePath: string;
+      provider: string;
+      extractedSession?: never;
+    }
+  | {
+      reconstructionMethod: "revolution" | "patent";
+      extractedSession: SessionDocument;
+      imagePath?: never;
+      provider?: never;
+    }
 );
 
 export interface PythonRunnerOptions {
