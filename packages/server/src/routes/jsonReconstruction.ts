@@ -187,12 +187,19 @@ export function createJsonReconstructionRouter(options: AppOptions): Router {
       );
       const angularStepDeg = parseAngularStep(request.body.angularStepDeg);
       const sessionId = randomUUID();
-      const pythonRequest: PythonRequest = {
-        extractedSession,
-        plane: extractedSession.plane as "XZ" | "YZ",
-        reconstructionMethod,
-        angularStepDeg,
-      };
+      const pythonRequest: PythonRequest = reconstructionMethod === "patent"
+        ? {
+            extractedSession,
+            plane: "XZ",
+            reconstructionMethod,
+            angularStepDeg,
+          }
+        : {
+            extractedSession,
+            plane: extractedSession.plane as "XZ" | "YZ",
+            reconstructionMethod,
+            angularStepDeg,
+          };
 
       const document = await runPythonRequest(pythonRequest, {
         pythonExecutable: options.pythonExecutable,

@@ -9,7 +9,6 @@ export interface ProcessLimits {
 interface PythonRequestBase {
   antennaType?: string;
   polarization?: string;
-  plane: "XZ" | "YZ";
   angularStepDeg: 1 | 0.5 | 0.2;
   outputDir?: string;
 }
@@ -17,12 +16,21 @@ interface PythonRequestBase {
 export type PythonRequest = PythonRequestBase & (
   | {
       reconstructionMethod: "revolution";
+      plane: "XZ" | "YZ";
       imagePath: string;
       provider: string;
       extractedSession?: never;
     }
   | {
-      reconstructionMethod: "revolution" | "patent";
+      reconstructionMethod: "revolution";
+      plane: "XZ" | "YZ";
+      extractedSession: SessionDocument;
+      imagePath?: never;
+      provider?: never;
+    }
+  | {
+      reconstructionMethod: "patent";
+      plane: "XZ";
       extractedSession: SessionDocument;
       imagePath?: never;
       provider?: never;
