@@ -219,6 +219,114 @@ def test_process_request_reconstructs_prepared_patent_session_without_image_extr
     assert "normalizationFallbackUsed" in result["diagnostics"]
 
 
+def test_process_request_extracts_xy_and_xz_images_for_patent(monkeypatch, tmp_path):
+    calls = []
+    reconstruction_calls = []
+
+    def fake_extract(**kwargs):
+        calls.append(kwargs)
+        path = tmp_path / f"{kwargs['plane']}.json"
+        session = extracted_session(kwargs["plane"])
+        session["views"][0]["pattern"] = patent_session((kwargs["plane"], kwargs["plane"]))["views"][0]["pattern"]
+        path.write_text(json.dumps(session), encoding="utf-8")
+        return {"json_path": str(path)}
+
+    monkeypatch.setattr("protocol.process_single_image", fake_extract)
+    monkeypatch.setattr(
+        "protocol.reconstruct_patent",
+        lambda cuts, step: (reconstruction_calls.append((cuts, step)) or {
+            **reconstruction_result(step),
+            "normalization_fallback_used": False,
+            "clamped_sample_count": 0,
+            "equator_max_deviation_db": 0.0,
+            "north_pole_phi_variance": 0.0,
+            "south_pole_phi_variance": 0.0,
+            "symmetry_assumption": "none",
+        }),
+    )
+
+    result = process_request({
+        "xyImagePath": str(tmp_path / "same.png"),
+        "xzImagePath": str(tmp_path / "same.png"),
+        "provider": "synthetic",
+        "plane": "XZ",
+        "reconstructionMethod": "patent",
+        "horizontalFrontAngleDeg": 12.0,
+        "verticalFrontAngleDeg": 30.0,
+        "outputDir": str(tmp_path / "output"),
+    })
+
+    assert [call["plane"] for call in calls] == ["XY", "XZ"]
+    assert [call["manufacturer"] for call in calls] == ["synthetic", "synthetic"]
+    assert calls[0]["output_dir"] != calls[1]["output_dir"]
+    assert [view["plane"] for view in result["views"]] == ["XY", "XZ"]
+    assert [view["frontAngleDeg"] for view in result["views"]] == [12.0, 30.0]
+    assert result["plane"] == "XZ"
+    assert result["reconstructionMethod"] == "patent"
+    assert reconstruction_calls[0][1] == 1.0
+
+
+@pytest.mark.parametrize("missing_path", ["xyImagePath", "xzImagePath"])
+def test_patent_image_request_requires_both_paths(monkeypatch, tmp_path, missing_path):
+    request = {
+        "xyImagePath": str(tmp_path / "xy.png"),
+        "xzImagePath": str(tmp_path / "xz.png"),
+        "provider": "synthetic",
+        "plane": "XZ",
+        "reconstructionMethod": "patent",
+    }
+    request.pop(missing_path)
+    monkeypatch.setattr(
+        "protocol.process_single_image",
+        lambda **_kwargs: (_ for _ in ()).throw(AssertionError("must validate both paths")),
+    )
+    with pytest.raises(ProtocolError, match=missing_path):
+        process_request(request)
+
+
+@pytest.mark.parametrize("failed_plane", ["XY", "XZ"])
+def test_patent_image_extraction_errors_name_the_failed_role(
+    monkeypatch, tmp_path, failed_plane
+):
+    calls = []
+
+    def fake_extract(**kwargs):
+        calls.append(kwargs["plane"])
+        if kwargs["plane"] == failed_plane:
+            raise ValueError("cannot decode image")
+        path = tmp_path / f"{kwargs['plane']}.json"
+        session = extracted_session(kwargs["plane"])
+        session["views"][0]["pattern"] = patent_session((kwargs["plane"], kwargs["plane"]))["views"][0]["pattern"]
+        path.write_text(json.dumps(session), encoding="utf-8")
+        return {"json_path": str(path)}
+
+    monkeypatch.setattr("protocol.process_single_image", fake_extract)
+    request = {
+        "xyImagePath": str(tmp_path / "same.png"),
+        "xzImagePath": str(tmp_path / "same.png"),
+        "provider": "synthetic",
+        "plane": "XZ",
+        "reconstructionMethod": "patent",
+    }
+    with pytest.raises(ProtocolError, match=f"{failed_plane} extraction failed"):
+        process_request(request)
+
+
+def test_patent_image_request_reports_undecodable_bytes_as_xy_failure(tmp_path):
+    invalid_image = tmp_path / "invalid.png"
+    invalid_image.write_bytes(b"not an image")
+    request = {
+        "xyImagePath": str(invalid_image),
+        "xzImagePath": str(invalid_image),
+        "provider": "taoglas",
+        "plane": "XZ",
+        "reconstructionMethod": "patent",
+        "outputDir": str(tmp_path / "output"),
+    }
+    with pytest.raises(ProtocolError, match="XY extraction failed"):
+        process_request(request)
+
+
 @pytest.mark.parametrize(
     ("planes", "top_level_plane", "message"),
     [
@@ -258,7 +366,7 @@ def test_patent_request_requires_an_extracted_two_view_session(monkeypatch, tmp_
         ),
     )
 
-    with pytest.raises(ProtocolError, match="extractedSession"):
+    with pytest.raises(ProtocolError, match="two cut image paths"):
         process_request({
             "imagePath": str(tmp_path / "input.png"),
             "provider": "synthetic",

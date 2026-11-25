@@ -2,6 +2,7 @@
 
 import json
 import math
+from pathlib import Path
 from typing import TextIO
 
 from modules.result_writer import build_reconstruction_payload
@@ -164,13 +165,69 @@ def process_request(request: dict) -> dict:
 
     if method == "patent":
         if "imagePath" in request:
-            raise ProtocolError("patent requires an extractedSession, not imagePath")
-        if "extractedSession" not in request:
-            raise ProtocolError("patent requires extractedSession with two views")
-        extracted, cuts = _validate_patent_session(
-            request["extractedSession"],
-            plane,
-        )
+            raise ProtocolError("patent requires two cut image paths, not imagePath")
+        if "extractedSession" in request:
+            if "xyImagePath" in request or "xzImagePath" in request:
+                raise ProtocolError("extractedSession and patent image paths cannot be used together")
+            extracted, cuts = _validate_patent_session(
+                request["extractedSession"],
+                plane,
+            )
+        else:
+            xy_image_path = _required_string(request, "xyImagePath")
+            xz_image_path = _required_string(request, "xzImagePath")
+            provider = _required_string(request, "provider")
+            horizontal_front_angle = _number(
+                request.get("horizontalFrontAngleDeg", 0.0),
+                "horizontalFrontAngleDeg",
+            )
+            vertical_front_angle = _number(
+                request.get("verticalFrontAngleDeg", 0.0),
+                "verticalFrontAngleDeg",
+            )
+            for name, angle in (
+                ("horizontalFrontAngleDeg", horizontal_front_angle),
+                ("verticalFrontAngleDeg", vertical_front_angle),
+            ):
+                if angle < 0.0 or angle >= 360.0:
+                    raise ProtocolError(f"{name} must be in [0, 360)")
+
+            output_dir = request.get("outputDir", DEFAULT_OUTPUT_DIR)
+            sessions = []
+            for role, image_path, role_plane in (
+                ("XY", xy_image_path, "XY"),
+                ("XZ", xz_image_path, "XZ"),
+            ):
+                try:
+                    extraction = process_single_image(
+                        image_path=image_path,
+                        manufacturer=provider,
+                        plane=role_plane,
+                        output_dir=str(Path(output_dir) / "patent" / role.lower()),
+                        debug=False,
+                        antenna_type=request.get("antennaType"),
+                        polarization=request.get("polarization"),
+                        angular_step_deg=angular_step_deg,
+                    )
+                    with open(extraction["json_path"], encoding="utf-8") as stream:
+                        session = json.load(stream)
+                    sessions.append(_validate_extracted_session(session, role_plane))
+                except Exception as error:
+                    raise ProtocolError(f"{role} extraction failed: {error}") from error
+
+            extracted = {
+                "schemaVersion": 1,
+                "sourceType": "image",
+                "plane": "XZ",
+                "metadata": sessions[0]["metadata"],
+                "reconstructionMethod": None,
+                "views": [
+                    {**sessions[0]["views"][0], "frontAngleDeg": horizontal_front_angle},
+                    {**sessions[1]["views"][0], "frontAngleDeg": vertical_front_angle},
+                ],
+                "computed": {"directivityDb": None, "efficiency": None},
+            }
+            extracted, cuts = _validate_patent_session(extracted, plane)
         reconstruction = reconstruct_patent(cuts, angular_step_deg)
     else:
         if "extractedSession" in request:

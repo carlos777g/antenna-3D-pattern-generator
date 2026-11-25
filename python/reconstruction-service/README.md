@@ -64,6 +64,31 @@ La vista `revolution` debe ser vertical (`XZ` o `YZ`). El resultado contiene
 181 filas theta por 360 columnas phi, `symmetryAssumption: "axial"` y el
 diagnóstico `frontBackDifferenceDb`.
 
+Para reconstrucción `patent`, Node envía las dos rutas de imagen por separado;
+`xyImagePath` es el corte horizontal XY y `xzImagePath` el corte vertical XZ.
+Ambos comparten proveedor, metadatos y resolución, con referencias frontales
+independientes. Python extrae cada corte en un subdirectorio separado bajo
+`outputDir/patent/xy` y `outputDir/patent/xz`, y solo devuelve una sesión
+combinada si ambas extracciones tienen éxito:
+
+```json
+{
+  "xyImagePath": "/tmp/request/xy-input.png",
+  "xzImagePath": "/tmp/request/xz-input.png",
+  "provider": "taoglas",
+  "plane": "XZ",
+  "reconstructionMethod": "patent",
+  "horizontalFrontAngleDeg": 0,
+  "verticalFrontAngleDeg": 0,
+  "angularStepDeg": 1
+}
+```
+
+Una falla identifica el rol (`XY` o `XZ`) y no produce una sesión parcial.
+También se conserva la entrada `extractedSession` para reconstrucciones
+preparadas, y la solicitud de una sola imagen continúa siendo exclusiva de
+`revolution`.
+
 **Las rutas relativas se resuelven respecto a este directorio del servicio, no
 respecto a tu directorio de trabajo.** `python /path/to/main.py` funciona desde
 cualquier ubicación.
