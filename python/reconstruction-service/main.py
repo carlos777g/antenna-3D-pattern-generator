@@ -14,6 +14,7 @@ import sys
 
 from pipeline import DEFAULT_OUTPUT_DIR, PROCESSING_QUEUE, run_pipeline
 from modules.result_writer import VALID_PLANES
+from analytical_pattern import AnalyticalRequestError
 from protocol import ProtocolError, process_request, read_request, write_response
 
 
@@ -58,6 +59,18 @@ def run_request_mode() -> int:
         response = process_request(read_request(sys.stdin))
         write_response(sys.stdout, response)
         return 0
+    except AnalyticalRequestError as error:
+        write_response(
+            sys.stdout,
+            {
+                "error": {
+                    "code": error.code,
+                    "message": error.message,
+                    "position": error.position,
+                }
+            },
+        )
+        return 2
     except ProtocolError as error:
         write_response(sys.stdout, {"error": {"code": "INVALID_REQUEST", "message": str(error)}})
         return 2

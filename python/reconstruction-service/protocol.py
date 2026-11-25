@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 from typing import TextIO
 
+from analytical_pattern import AnalyticalRequestError, build_analytical_pattern
 from modules.result_writer import build_reconstruction_payload
 from pipeline import DEFAULT_OUTPUT_DIR, process_single_image
 from reconstruction.patent import AntennaCuts, reconstruct_patent
@@ -142,6 +143,12 @@ def _validate_patent_session(value: object, plane: str) -> tuple[dict, AntennaCu
 
 
 def process_request(request: dict) -> dict:
+    if request.get("operation") == "analyticalPattern":
+        analytical_request = {
+            name: value for name, value in request.items() if name != "operation"
+        }
+        return build_analytical_pattern(analytical_request)
+
     plane = _required_string(request, "plane")
     method = _required_string(request, "reconstructionMethod")
     angular_step_deg = request.get("angularStepDeg", 1.0)
