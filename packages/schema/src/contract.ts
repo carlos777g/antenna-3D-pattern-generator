@@ -8,6 +8,51 @@ export type SourceType = "image" | "analytic";
 export type Plane = "XY" | "XZ" | "YZ";
 export type ReconstructionMethod = "revolution" | "patent";
 
+export type AnalyticalQuantity = "field" | "power" | "dB";
+
+/** Request to sample a user expression on a spherical angular grid. */
+export interface AnalyticalPatternRequest {
+  expression: string;
+  quantity: AnalyticalQuantity;
+  dynamic_range_db?: number;
+  theta_steps?: number;
+  phi_steps?: number;
+  linear_scale?: boolean;
+}
+
+/** Non-session renderer response from POST /api/pattern/analytical. */
+export interface AnalyticalPatternResponse {
+  theta_steps: number;
+  phi_steps: number;
+  /** Row-major interior rings: (theta_steps - 1) * phi_steps values. */
+  radii: number[];
+  /** Normalized power in dB, in the same row-major layout as radii. */
+  level_db: number[];
+  pole_north_radius: number;
+  pole_south_radius: number;
+  invalid_sample_count: number;
+  /** Maximum power before normalization. */
+  max_value: number;
+}
+
+export type AnalyticalPatternErrorCode =
+  | "INVALID_REQUEST"
+  | "EMPTY"
+  | "TOO_LONG"
+  | "SYNTAX"
+  | "FORBIDDEN_NODE"
+  | "UNKNOWN_SYMBOL"
+  | "UNKNOWN_FUNCTION"
+  | "TOO_COMPLEX"
+  | "NO_VALID_SAMPLES";
+
+export interface AnalyticalPatternErrorPayload {
+  code: AnalyticalPatternErrorCode;
+  message: string;
+  /** Zero-based expression offset, or null when the error has no position. */
+  position: number | null;
+}
+
 /** "axial" for the revolution method, "none" for the patent method. */
 export type SymmetryAssumption = "axial" | "none";
 

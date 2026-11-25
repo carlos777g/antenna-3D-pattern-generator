@@ -102,6 +102,47 @@ persisted data would freeze the dynamic-range floor.
   `computed.efficiency` (which `metadata.antennaType` values are
   supported, and what reference value must be present).
 
+## Analytical pattern endpoint (not a session document)
+
+`POST /api/pattern/analytical` accepts one JSON object and rejects unknown
+fields. The request fields are `expression` (string, 1–500 characters),
+`quantity` (`field`, `power`, or `dB`), `dynamic_range_db` (default 40, range
+10–120), `theta_steps` (default 90, range 8–360), `phi_steps` (default 180,
+range 8–720), and `linear_scale` (default false). The Python service validates
+the request independently of the Express API.
+
+The response is a renderer input, not a persisted session and not a `pattern3d`
+block:
+
+```json
+{
+  "theta_steps": 90,
+  "phi_steps": 180,
+  "radii": ["... (theta_steps - 1) * phi_steps values ..."],
+  "level_db": ["... same shape and row-major order as radii ..."],
+  "pole_north_radius": 1.0,
+  "pole_south_radius": 0.0,
+  "invalid_sample_count": 0,
+  "max_value": 1.0
+}
+```
+
+`radii` and `level_db` are flat row-major arrays for the `theta_steps - 1`
+interior theta rings; the two poles are represented only by their separate
+radii. Radii are finite, float32-safe values in `[0, 1]`. `level_db` contains
+finite normalized power values no greater than 0 dB. `max_value` is the maximum
+power before normalization and is positive and finite for a successful result.
+`phi` has `phi_steps` samples and excludes `2*pi`; there is no duplicated seam
+column. The response carries no Cartesian vertices or triangle indices; these
+are produced by the client renderer from the documented angular convention.
+
+Failures use HTTP 422 with `{ "code": string, "message": string,
+"position": integer | null }`. `INVALID_REQUEST` represents malformed request
+fields or unknown keys. Other codes are `EMPTY`, `TOO_LONG`, `SYNTAX`,
+`FORBIDDEN_NODE`, `UNKNOWN_SYMBOL`, `UNKNOWN_FUNCTION`, `TOO_COMPLEX`, and
+`NO_VALID_SAMPLES`. Expression positions are zero-based character offsets;
+request/sampling errors without an expression location use `null`.
+
 ## Shape
 
 See the root [README.md](../README.md#unified-data-contract) for the
