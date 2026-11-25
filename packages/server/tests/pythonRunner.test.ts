@@ -33,6 +33,9 @@ if request.get("mode") == "malformed":
 elif request.get("mode") == "failure":
     print("failed", file=sys.stderr)
     raise SystemExit(7)
+elif request.get("mode") == "structured-failure":
+    print(json.dumps({"error": {"message": "XZ extraction failed: unreadable image"}}))
+    raise SystemExit(2)
 elif request.get("mode") == "timeout":
     time.sleep(2)
 elif request.get("mode") == "large-stdout":
@@ -104,6 +107,14 @@ describe("runPythonRequest", () => {
     await expect(
       runPythonRequest(request("failure"), options(fake.entryPoint, fake.cwd)),
     ).rejects.toThrow(/exited with code 7/);
+  });
+
+  it("preserves structured Python error details on non-zero exit", async () => {
+    const fake = await fakePython();
+
+    await expect(
+      runPythonRequest(request("structured-failure"), options(fake.entryPoint, fake.cwd)),
+    ).rejects.toThrow("XZ extraction failed: unreadable image");
   });
 
   it("terminates a timed-out Python process", async () => {

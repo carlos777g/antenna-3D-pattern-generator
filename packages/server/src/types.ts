@@ -33,7 +33,20 @@ export type PythonRequest = PythonRequestBase & (
       plane: "XZ";
       extractedSession: SessionDocument;
       imagePath?: never;
+      xyImagePath?: never;
+      xzImagePath?: never;
       provider?: never;
+    }
+  | {
+      reconstructionMethod: "patent";
+      plane: "XZ";
+      xyImagePath: string;
+      xzImagePath: string;
+      provider: string;
+      horizontalFrontAngleDeg: number;
+      verticalFrontAngleDeg: number;
+      extractedSession?: never;
+      imagePath?: never;
     }
 );
 

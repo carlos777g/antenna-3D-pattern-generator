@@ -78,6 +78,23 @@ export function runPythonRequest(
       clearTimeout(timer);
       if (settled || timedOut) return;
       if (code !== 0) {
+        let structuredDetail: string | undefined;
+        try {
+          const parsed: unknown = JSON.parse(stdout);
+          if (typeof parsed === "object" && parsed !== null) {
+            const error = (parsed as Record<string, unknown>).error;
+            if (typeof error === "object" && error !== null) {
+              const message = (error as Record<string, unknown>).message;
+              if (typeof message === "string" && message.trim()) structuredDetail = message.trim();
+            }
+          }
+        } catch {
+          // Non-JSON stdout is not a structured protocol error; use stderr below.
+        }
+        if (structuredDetail) {
+          finishReject(new PythonProcessError(structuredDetail));
+          return;
+        }
         const detail = stderr.trim();
         finishReject(
           new PythonProcessError(
