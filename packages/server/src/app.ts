@@ -4,6 +4,7 @@ import type { AppOptions } from "./types.js";
 import { createReconstructionRouter } from "./routes/reconstruction.js";
 import { createJsonReconstructionRouter } from "./routes/jsonReconstruction.js";
 import { createPatentReconstructionRouter } from "./routes/patentReconstruction.js";
+import { createAnalyticalPatternRouter } from "./routes/analyticalPattern.js";
 
 export type { AppOptions } from "./types.js";
 
@@ -17,6 +18,7 @@ export function createApp(options: AppOptions): Express {
 
   app.use("/api", createReconstructionRouter(options));
   app.use("/api", createPatentReconstructionRouter(options));
+  app.use("/api", createAnalyticalPatternRouter(options));
   if (options.enableJsonReconstruction === true) {
     app.use("/api", createJsonReconstructionRouter(options));
   }

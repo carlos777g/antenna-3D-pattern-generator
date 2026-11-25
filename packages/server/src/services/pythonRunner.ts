@@ -1,5 +1,9 @@
 import { spawn } from "node:child_process";
-import type { SessionDocument } from "schema";
+import type {
+  AnalyticalPatternErrorCode,
+  AnalyticalPatternRequest,
+  SessionDocument,
+} from "schema";
 import type { PythonRequest, PythonRunnerOptions } from "../types.js";
 
 export class PythonProcessError extends Error {
@@ -16,6 +20,17 @@ export class PythonTimeoutError extends PythonProcessError {
   }
 }
 
+export class PythonAnalyticalError extends PythonProcessError {
+  constructor(
+    public readonly code: AnalyticalPatternErrorCode,
+    message: string,
+    public readonly position: number | null,
+  ) {
+    super(message);
+    this.name = "PythonAnalyticalError";
+  }
+}
+
 function isSessionDocument(value: unknown): value is SessionDocument {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
@@ -29,10 +44,11 @@ function isSessionDocument(value: unknown): value is SessionDocument {
   );
 }
 
-export function runPythonRequest(
-  request: PythonRequest,
+function runPythonJsonRequest<T>(
+  request: unknown,
   options: PythonRunnerOptions,
-): Promise<SessionDocument> {
+  validate: (value: unknown) => T,
+): Promise<T> {
   return new Promise((resolve, reject) => {
     const child = spawn(
       options.pythonExecutable,
@@ -84,7 +100,24 @@ export function runPythonRequest(
           if (typeof parsed === "object" && parsed !== null) {
             const error = (parsed as Record<string, unknown>).error;
             if (typeof error === "object" && error !== null) {
-              const message = (error as Record<string, unknown>).message;
+              const record = error as Record<string, unknown>;
+              const code = record.code;
+              const message = record.message;
+              const position = record.position;
+              if (
+                typeof code === "string" &&
+                typeof message === "string" &&
+                (position === null || (typeof position === "number" && Number.isInteger(position)))
+              ) {
+                finishReject(
+                  new PythonAnalyticalError(
+                    code as AnalyticalPatternErrorCode,
+                    message,
+                    position,
+                  ),
+                );
+                return;
+              }
               if (typeof message === "string" && message.trim()) structuredDetail = message.trim();
             }
           }
@@ -105,11 +138,9 @@ export function runPythonRequest(
       }
       try {
         const parsed: unknown = JSON.parse(stdout);
-        if (!isSessionDocument(parsed)) {
-          throw new Error("response is not a session document");
-        }
+        const result = validate(parsed);
         settled = true;
-        resolve(parsed);
+        resolve(result);
       } catch (error) {
         finishReject(
           new PythonProcessError(
@@ -121,4 +152,23 @@ export function runPythonRequest(
 
     child.stdin.end(JSON.stringify(request));
   });
+}
+
+export function runPythonRequest(
+  request: PythonRequest,
+  options: PythonRunnerOptions,
+): Promise<SessionDocument> {
+  return runPythonJsonRequest(request, options, (value) => {
+    if (!isSessionDocument(value)) {
+      throw new Error("response is not a session document");
+    }
+    return value;
+  });
+}
+
+export function runPythonAnalyticalRequest(
+  request: AnalyticalPatternRequest & { operation: "analyticalPattern" },
+  options: PythonRunnerOptions,
+): Promise<unknown> {
+  return runPythonJsonRequest(request, options, (value) => value);
 }
