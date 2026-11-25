@@ -74,6 +74,20 @@ El formulario permite seleccionar un JSON de extracción 2D y enviarlo a
 `/api/reconstruction/from-json`. El servidor debe iniciarse con
 `ENABLE_JSON_RECONSTRUCTION=true`; esta ruta no está disponible por defecto.
 
+## Reconstrucción desde imágenes
+
+En el formulario de imágenes, selecciona **Revolution** para conservar el flujo
+actual de una imagen, o **Patent hybrid** para cargar dos gráficas de la misma
+antena: **XY horizontal cut** y **XZ vertical cut**. Los roles se asignan por
+los campos etiquetados, no por el nombre del archivo. Proveedor, tipo de antena,
+polarización y resolución angular se comparten; los ángulos frontales XY y XZ
+son independientes y empiezan en `0°` (rango permitido: `[0, 360)`).
+
+Patent envía ambos archivos al endpoint `POST /api/reconstruction/patent` y
+devuelve una sola sesión 3D. La ruta de dos imágenes está habilitada junto con
+el servidor normal; no requiere activar `ENABLE_JSON_RECONSTRUCTION`. El flujo
+JSON preparado sigue separado y conserva su configuración opcional.
+
 ## Desarrollo
 
 ```bash

@@ -22,8 +22,20 @@ tests. A production entry point should provide explicit values for:
 - `sessionsDirectory` (`data/sessions`); and
 - `temporaryDirectory` for per-request uploads.
 
-The public endpoints are `POST /api/reconstruction` and
-`GET /api/sessions/:id`.
+The public image endpoints are `POST /api/reconstruction` (single-image
+revolution) and `POST /api/reconstruction/patent` (two-image patent hybrid),
+along with `GET /api/sessions/:id`.
+
+The patent route requires multipart fields `xyImage` and `xzImage`, both from
+the same antenna datasheet. It also accepts `provider`, optional `antennaType`
+and `polarization`, `angularStepDeg` (`1`, `0.5`, or `0.2`, default `1`), and
+independent `horizontalFrontAngleDeg` and `verticalFrontAngleDeg` values in
+`[0, 360)` (both default to `0`). The API stores each upload under a unique
+request directory with a canonical extension derived from its MIME type,
+forwards both named roles to Python, and removes temporary files on completion
+or failure. A session is persisted only when both extractions and the patent
+reconstruction succeed. This route is enabled by default; the separate prepared
+JSON route still requires `ENABLE_JSON_RECONSTRUCTION=true`.
 
 For manual reconstruction experiments without image extraction, an opt-in
 endpoint accepts the extracted 2D session JSON directly:
