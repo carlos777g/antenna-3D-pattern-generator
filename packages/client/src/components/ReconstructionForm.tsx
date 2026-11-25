@@ -18,6 +18,9 @@ export function ReconstructionForm({
   error: string | null;
 }) {
   const [image, setImage] = useState<File | null>(null);
+  const [xyImage, setXyImage] = useState<File | null>(null);
+  const [xzImage, setXzImage] = useState<File | null>(null);
+  const [imageReconstructionMethod, setImageReconstructionMethod] = useState<"revolution" | "patent">("revolution");
   const [provider, setProvider] = useState("");
   const [antennaType, setAntennaType] = useState("");
   const [polarization, setPolarization] = useState("");
@@ -29,22 +32,54 @@ export function ReconstructionForm({
   const [jsonReconstructionMethod, setJsonReconstructionMethod] = useState<"revolution" | "patent">("revolution");
   const [horizontalFrontAngle, setHorizontalFrontAngle] = useState("0");
   const [verticalFrontAngle, setVerticalFrontAngle] = useState("0");
+  const [imageHorizontalFrontAngle, setImageHorizontalFrontAngle] = useState("0");
+  const [imageVerticalFrontAngle, setImageVerticalFrontAngle] = useState("0");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!image) {
-      setValidationError("Select a datasheet image before reconstructing.");
+    if (imageReconstructionMethod === "revolution") {
+      if (!image) {
+        setValidationError("Select a datasheet image before reconstructing.");
+        return;
+      }
+      setValidationError(null);
+      await onSubmit({
+        image,
+        provider,
+        antennaType,
+        polarization,
+        plane,
+        reconstructionMethod: "revolution",
+        angularStepDeg,
+      });
+      return;
+    }
+
+    if (!xyImage || !xzImage) {
+      setValidationError("Select both XY and XZ cut images before reconstructing.");
+      return;
+    }
+    const horizontalAngle = Number(imageHorizontalFrontAngle);
+    const verticalAngle = Number(imageVerticalFrontAngle);
+    if (
+      imageHorizontalFrontAngle.trim() === "" || imageVerticalFrontAngle.trim() === "" ||
+      !Number.isFinite(horizontalAngle) || horizontalAngle < 0 || horizontalAngle >= 360 ||
+      !Number.isFinite(verticalAngle) || verticalAngle < 0 || verticalAngle >= 360
+    ) {
+      setValidationError("Front angles must be finite values in [0, 360).");
       return;
     }
     setValidationError(null);
     await onSubmit({
-      image,
+      xyImage,
+      xzImage,
       provider,
       antennaType,
       polarization,
-      plane,
-      reconstructionMethod: "revolution",
+      reconstructionMethod: "patent",
       angularStepDeg,
+      horizontalFrontAngleDeg: horizontalAngle,
+      verticalFrontAngleDeg: verticalAngle,
     });
   }
 
@@ -54,17 +89,87 @@ export function ReconstructionForm({
       <h2 className="text-[#7b7bff] text-sm font-bold border-b border-[#333] pb-2">
         Reconstruction
       </h2>
-      <label className="text-[11px] text-[#aaa]" htmlFor="datasheet-image">
-        Datasheet image
+      <label className="text-[11px] text-[#aaa]" htmlFor="image-reconstruction-method">
+        Image reconstruction method
       </label>
-      <input
-        id="datasheet-image"
-        type="file"
-        accept="image/png,image/jpeg"
-        required
-        onChange={(event) => setImage(event.target.files?.[0] ?? null)}
-        className="text-[11px]"
-      />
+      <select
+        id="image-reconstruction-method"
+        value={imageReconstructionMethod}
+        onChange={(event) => {
+          setImageReconstructionMethod(event.target.value as "revolution" | "patent");
+          setValidationError(null);
+        }}
+        className="bg-[#101020] border border-[#333] p-2 text-xs"
+      >
+        <option value="revolution">Revolution</option>
+        <option value="patent">Patent hybrid</option>
+      </select>
+      {imageReconstructionMethod === "revolution" ? (
+        <>
+          <label className="text-[11px] text-[#aaa]" htmlFor="datasheet-image">
+            Datasheet image
+          </label>
+          <input
+            id="datasheet-image"
+            type="file"
+            accept="image/png,image/jpeg,image/gif,image/webp"
+            required
+            onChange={(event) => setImage(event.target.files?.[0] ?? null)}
+            className="text-[11px]"
+          />
+        </>
+      ) : (
+        <>
+          <label className="text-[11px] text-[#aaa]" htmlFor="xy-cut-image">
+            XY horizontal cut image
+          </label>
+          <input
+            id="xy-cut-image"
+            type="file"
+            accept="image/png,image/jpeg,image/gif,image/webp"
+            required
+            onChange={(event) => setXyImage(event.target.files?.[0] ?? null)}
+            className="text-[11px]"
+          />
+          <label className="text-[11px] text-[#aaa]" htmlFor="xz-cut-image">
+            XZ vertical cut image
+          </label>
+          <input
+            id="xz-cut-image"
+            type="file"
+            accept="image/png,image/jpeg,image/gif,image/webp"
+            required
+            onChange={(event) => setXzImage(event.target.files?.[0] ?? null)}
+            className="text-[11px]"
+          />
+          <label className="text-[11px] text-[#aaa]" htmlFor="image-xy-front-angle">
+            XY front angle (degrees)
+          </label>
+          <input
+            id="image-xy-front-angle"
+            type="number"
+            min="0"
+            max="359.999999"
+            step="any"
+            value={imageHorizontalFrontAngle}
+            onChange={(event) => setImageHorizontalFrontAngle(event.target.value)}
+            className="bg-[#101020] border border-[#333] p-2 text-xs"
+          />
+          <label className="text-[11px] text-[#aaa]" htmlFor="image-xz-front-angle">
+            XZ front angle (degrees)
+          </label>
+          <input
+            id="image-xz-front-angle"
+            type="number"
+            min="0"
+            max="359.999999"
+            step="any"
+            value={imageVerticalFrontAngle}
+            onChange={(event) => setImageVerticalFrontAngle(event.target.value)}
+            className="bg-[#101020] border border-[#333] p-2 text-xs"
+          />
+        </>
+      )}
       <label className="text-[11px] text-[#aaa]" htmlFor="provider">
         Provider
       </label>
@@ -93,18 +198,22 @@ export function ReconstructionForm({
         onChange={(event) => setPolarization(event.target.value)}
         className="bg-[#101020] border border-[#333] p-2 text-xs"
       />
-      <label className="text-[11px] text-[#aaa]" htmlFor="plane">
-        Vertical cut plane
-      </label>
-      <select
-        id="plane"
-        value={plane}
-        onChange={(event) => setPlane(event.target.value as "XZ" | "YZ")}
-        className="bg-[#101020] border border-[#333] p-2 text-xs"
-      >
-        <option value="XZ">XZ</option>
-        <option value="YZ">YZ</option>
-      </select>
+      {imageReconstructionMethod === "revolution" && (
+        <>
+          <label className="text-[11px] text-[#aaa]" htmlFor="plane">
+            Vertical cut plane
+          </label>
+          <select
+            id="plane"
+            value={plane}
+            onChange={(event) => setPlane(event.target.value as "XZ" | "YZ")}
+            className="bg-[#101020] border border-[#333] p-2 text-xs"
+          >
+            <option value="XZ">XZ</option>
+            <option value="YZ">YZ</option>
+          </select>
+        </>
+      )}
       <label className="text-[11px] text-[#aaa]" htmlFor="angular-resolution">
         Angular resolution
       </label>

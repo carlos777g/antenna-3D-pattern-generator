@@ -8,29 +8,58 @@ export interface JsonReconstructionOptions {
   verticalFrontAngleDeg: number;
 }
 
-export interface ReconstructionInput {
-  image: File;
+interface ReconstructionInputBase {
   provider: string;
   antennaType: string;
   polarization: string;
-  plane: Extract<Plane, "XZ" | "YZ">;
-  reconstructionMethod: "revolution";
   angularStepDeg: AngularStepDeg;
 }
+
+export type ReconstructionInput = ReconstructionInputBase & (
+  | {
+    image: File;
+    plane: Extract<Plane, "XZ" | "YZ">;
+    reconstructionMethod: "revolution";
+  }
+  | {
+    xyImage: File;
+    xzImage: File;
+    reconstructionMethod: "patent";
+    horizontalFrontAngleDeg: number;
+    verticalFrontAngleDeg: number;
+  }
+);
 
 export async function submitReconstruction(
   input: ReconstructionInput,
 ): Promise<SessionDocument> {
   const form = new FormData();
-  form.append("image", input.image);
   form.append("provider", input.provider);
   form.append("antennaType", input.antennaType);
   form.append("polarization", input.polarization);
-  form.append("plane", input.plane);
   form.append("reconstructionMethod", input.reconstructionMethod);
   form.append("angularStepDeg", String(input.angularStepDeg));
 
-  const response = await fetch("/api/reconstruction", {
+  let endpoint = "/api/reconstruction";
+  if (input.reconstructionMethod === "revolution") {
+    form.append("image", input.image);
+    form.append("plane", input.plane);
+  } else {
+    if (
+      !Number.isFinite(input.horizontalFrontAngleDeg) || input.horizontalFrontAngleDeg < 0 || input.horizontalFrontAngleDeg >= 360 ||
+      !Number.isFinite(input.verticalFrontAngleDeg) || input.verticalFrontAngleDeg < 0 || input.verticalFrontAngleDeg >= 360
+    ) {
+      throw new Error("Patent front angles must be finite values in [0, 360)");
+    }
+    form.append("xyImage", input.xyImage);
+    form.append("xzImage", input.xzImage);
+    form.append("plane", "XZ");
+    form.append("horizontalFrontAngleDeg", String(input.horizontalFrontAngleDeg));
+    form.append("verticalFrontAngleDeg", String(input.verticalFrontAngleDeg));
+    endpoint = "/api/reconstruction/patent";
+  }
+
+  const response = await fetch(endpoint, {
     method: "POST",
     body: form,
   });

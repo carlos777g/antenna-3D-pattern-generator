@@ -22,6 +22,20 @@ function input(angularStepDeg: 1 | 0.5 | 0.2 = 1): ReconstructionInput {
   };
 }
 
+function patentInput(): ReconstructionInput {
+  return {
+    xyImage: new File(["xy"], "same.png", { type: "image/png" }),
+    xzImage: new File(["xz"], "same.png", { type: "image/png" }),
+    provider: "test-provider",
+    antennaType: "dipole",
+    polarization: "vertical",
+    reconstructionMethod: "patent",
+    angularStepDeg: 0.5,
+    horizontalFrontAngleDeg: 12.5,
+    verticalFrontAngleDeg: 271,
+  };
+}
+
 function responseDocument(angularStepDeg: 1 | 0.5 | 0.2 = 1) {
   const thetaCount = 180 / angularStepDeg + 1;
   const phiCount = 360 / angularStepDeg;
@@ -74,6 +88,26 @@ describe("submitReconstruction", () => {
     expect(document.pattern3d?.thetaDeg.count).toBe(361);
     expect(document.pattern3d?.phiDeg.count).toBe(720);
     expect(fetchMock).toHaveBeenCalledWith("/api/reconstruction", expect.any(Object));
+  });
+
+  it("posts both patent images and independent angles to the patent endpoint", async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = init?.body as FormData;
+      expect(body.get("xyImage")).toBeInstanceOf(File);
+      expect(body.get("xzImage")).toBeInstanceOf(File);
+      expect(body.get("xyImage")).not.toBe(body.get("xzImage"));
+      expect(body.get("provider")).toBe("test-provider");
+      expect(body.get("reconstructionMethod")).toBe("patent");
+      expect(body.get("plane")).toBe("XZ");
+      expect(body.get("horizontalFrontAngleDeg")).toBe("12.5");
+      expect(body.get("verticalFrontAngleDeg")).toBe("271");
+      expect(body.get("angularStepDeg")).toBe("0.5");
+      return new Response(JSON.stringify(responseDocument(0.5)), { status: 201 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await submitReconstruction(patentInput());
+    expect(fetchMock).toHaveBeenCalledWith("/api/reconstruction/patent", expect.any(Object));
   });
 
   it("reports an HTTP failure", async () => {
