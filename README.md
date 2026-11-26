@@ -13,6 +13,7 @@ esféricos (`theta`, `phi`). El cliente no requiere instalación ni licencias.
 - [Tech Stack Rationale](#tech-stack-rationale)
 - [Repository Structure](#repository-structure)
 - [Unified Data Contract](#unified-data-contract)
+- [Analytical Input and Angular Convention](#analytical-input-and-angular-convention)
 - [Functional Requirements](#functional-requirements)
 - [Non-Functional Requirements](#non-functional-requirements)
 - [Security Considerations](#security-considerations)
@@ -102,6 +103,35 @@ Python reconstruction CLI  --- image processing and reconstruction mathematics
 | Comparison metrics (MSE, angular deviation) | Python service |
 | 3D rendering, camera controls | React client (Three.js) |
 | PNG snapshot / mesh JSON export | React client |
+
+## Analytical Input and Angular Convention
+
+The analytical mode accepts one expression `f(theta, phi)` at a time; it cannot
+be combined with a PNG input. The user can select `field`, `power`, or `dB`, set
+the angular sample counts, choose a dynamic range, and enable linear radius
+scaling. The client sends the request to `POST /api/pattern/analytical`.
+
+The Python service validates the expression against a restricted AST language,
+samples and normalizes it, and returns radii plus normalized power levels. It
+does not execute user code. The React/Three.js client validates and renders the
+response; it does not evaluate the expression or normalize pattern data. This
+endpoint response is a renderer input, not a stored session document or a
+`pattern3d` reconstruction.
+
+Angles are in radians and follow the physical antenna frame:
+
+- `theta` is the polar angle measured from `+z`, in `[0, PI]`.
+- `phi` is the azimuth measured from `+x` toward `+y`, in `[0, 2*PI)`; the
+  `2*PI` seam sample is omitted.
+- Spherical-to-Cartesian positions are
+  `x = r*sin(theta)*cos(phi)`, `y = r*sin(theta)*sin(phi)`, and
+  `z = r*cos(theta)`.
+
+The theta grid includes both poles. The response carries the pole radii
+separately and contains only interior theta rings in its row-major `radii` and
+`level_db` arrays. The geometry builder adds one vertex per pole and closes the
+azimuthal seam through triangle indices without duplicating vertices. Request
+and response fields and limits are documented in [`docs/data-schema.md`](docs/data-schema.md).
 
 ## Justificación del stack tecnológico
 
@@ -271,11 +301,15 @@ ejecución de código si se implementa de forma ingenua; consulta
 
 ## Consideraciones de seguridad
 
-Las expresiones analíticas enviadas por el usuario (RF-02) nunca deben evaluarse con
-`eval()`, `new Function()`, or Python's `eval`/`exec` against the raw string.
-La evaluación debe pasar por un parser restringido con una allow-list explícita
-de funciones (`sin`, `cos`, `exp`, `pow`, `abs`) y operadores, sin acceso al
-runtime, al sistema de archivos ni a la red. Es una restricción obligatoria de
+Las expresiones analíticas enviadas por el usuario (RF-02) nunca deben evaluarse
+con `eval()`, `new Function()`, Python `eval`/`exec`/`compile`, ni con un
+intérprete matemático general sobre la cadena del usuario. Python analiza el
+texto con `ast.parse` y evalúa a mano únicamente nodos permitidos, con las
+variables `theta`, `phi`, `pi`, `e` y las funciones `sin`, `cos`, `tan`, `asin`,
+`acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `exp`, `log`, `log10`, `sqrt`,
+`abs`, `min`, `max`, `sign`, `floor`, `ceil`, `sinc` y `deg2rad`. Se limitan la
+profundidad y el número de nodos; no existe acceso al runtime, al sistema de
+archivos ni a la red. Esta es una restricción obligatoria de
 `python/reconstruction-service`, no un detalle que pueda decidirse ad hoc.
 
 Los archivos PNG subidos deben validarse por su tipo real (no solo por la

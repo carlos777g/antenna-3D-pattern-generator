@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import type { Pattern3d, PatternSample } from "schema";
+import { useCallback, useRef, useState } from "react";
+import type { AnalyticalPatternResponse, Pattern3d, PatternSample } from "schema";
 import { DEFAULT_FLOOR_DB, DEFAULT_RADIUS_GAMMA } from "./core/radiusMapping";
 import { GeometryBuilder } from "./core/GeometryBuilder";
 import { buildMeshExport } from "./core/meshExport";
@@ -14,6 +14,7 @@ import { Viewport } from "./components/Viewport";
 import { ControlPanel } from "./components/ControlPanel";
 import { ExportButtons } from "./components/ExportButtons";
 import { ReconstructionForm } from "./components/ReconstructionForm";
+import { AnalyticalPatternForm } from "./components/AnalyticalPatternForm";
 import { HeatmapLegend } from "./components/HeatmapLegend";
 import type { PatternProbe } from "./core/patternProbe";
 
@@ -38,6 +39,9 @@ export default function App() {
   const [frontBackDifferenceDb, setFrontBackDifferenceDb] = useState<number | null>(null);
   const [requestLoading, setRequestLoading] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
+  const [sourceMode, setSourceMode] = useState<"image" | "analytic">("image");
+  const [analyticalPattern, setAnalyticalPattern] = useState<AnalyticalPatternResponse | null>(null);
+  const requestGenerationRef = useRef(0);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { error: renderError, sceneRef } = useThreeScene(
@@ -47,25 +51,30 @@ export default function App() {
     radiusGamma,
     setProbe,
     sourcePattern,
+    analyticalPattern,
   );
 
   const handleReconstruction = async (input: ReconstructionInput) => {
+    const generation = ++requestGenerationRef.current;
     setRequestLoading(true);
     setRequestError(null);
     try {
       const session = await submitReconstruction(input);
+      if (generation !== requestGenerationRef.current) return;
       setPattern(session.pattern3d ?? null);
+      setAnalyticalPattern(null);
       setSourcePattern(session.views[0]?.pattern ?? null);
       setProbe(null);
       setFrontBackDifferenceDb(session.diagnostics?.frontBackDifferenceDb ?? null);
     } catch (caught) {
+      if (generation !== requestGenerationRef.current) return;
       setRequestError(String(caught));
       setPattern(null);
       setSourcePattern(null);
       setProbe(null);
       setFrontBackDifferenceDb(null);
     } finally {
-      setRequestLoading(false);
+      if (generation === requestGenerationRef.current) setRequestLoading(false);
     }
   };
 
@@ -73,23 +82,49 @@ export default function App() {
     file: File,
     options: JsonReconstructionOptions,
   ) => {
+    const generation = ++requestGenerationRef.current;
     setRequestLoading(true);
     setRequestError(null);
     try {
       const session = await submitJsonReconstruction(file, options);
+      if (generation !== requestGenerationRef.current) return;
       setPattern(session.pattern3d ?? null);
+      setAnalyticalPattern(null);
       setSourcePattern(session.views[0]?.pattern ?? null);
       setProbe(null);
       setFrontBackDifferenceDb(session.diagnostics?.frontBackDifferenceDb ?? null);
     } catch (caught) {
+      if (generation !== requestGenerationRef.current) return;
       setRequestError(String(caught));
       setPattern(null);
       setSourcePattern(null);
       setProbe(null);
       setFrontBackDifferenceDb(null);
     } finally {
-      setRequestLoading(false);
+      if (generation === requestGenerationRef.current) setRequestLoading(false);
     }
+  };
+
+  const handleAnalyticalPattern = useCallback((response: AnalyticalPatternResponse) => {
+    requestGenerationRef.current += 1;
+    setRequestError(null);
+    setPattern(null);
+    setAnalyticalPattern(response);
+    setSourcePattern(null);
+    setProbe(null);
+    setFrontBackDifferenceDb(null);
+    setRequestLoading(false);
+  }, []);
+
+  const handleAnalyticalLoading = useCallback((loading: boolean) => {
+    setRequestLoading(loading);
+  }, []);
+
+  const handleSourceModeChange = (mode: "image" | "analytic") => {
+    requestGenerationRef.current += 1;
+    setSourceMode(mode);
+    setRequestLoading(false);
+    setRequestError(null);
   };
 
   const handleSnapshot = () => {
@@ -138,12 +173,31 @@ export default function App() {
         frontBackDifferenceDb={frontBackDifferenceDb}
         error={renderError}
       >
-        <ReconstructionForm
-          onSubmit={handleReconstruction}
-          onJsonSubmit={handleJsonReconstruction}
-          loading={requestLoading}
-          error={requestError}
-        />
+        <label className="text-[11px] text-[#aaa]" htmlFor="input-source-mode">
+          Input mode
+        </label>
+        <select
+          id="input-source-mode"
+          value={sourceMode}
+          onChange={(event) => handleSourceModeChange(event.target.value as "image" | "analytic")}
+          className="border border-[#333] bg-[#101020] p-2 text-xs"
+        >
+          <option value="image">Image</option>
+          <option value="analytic">Analytical expression</option>
+        </select>
+        {sourceMode === "image" ? (
+          <ReconstructionForm
+            onSubmit={handleReconstruction}
+            onJsonSubmit={handleJsonReconstruction}
+            loading={requestLoading}
+            error={requestError}
+          />
+        ) : (
+          <AnalyticalPatternForm
+            onPattern={handleAnalyticalPattern}
+            onLoadingChange={handleAnalyticalLoading}
+          />
+        )}
         <ExportButtons
           onSnapshot={handleSnapshot}
           onMeshJson={handleMeshJson}

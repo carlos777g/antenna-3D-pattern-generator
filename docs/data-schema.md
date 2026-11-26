@@ -130,7 +130,8 @@ block:
 `radii` and `level_db` are flat row-major arrays for the `theta_steps - 1`
 interior theta rings; the two poles are represented only by their separate
 radii. Radii are finite, float32-safe values in `[0, 1]`. `level_db` contains
-finite normalized power values no greater than 0 dB. `max_value` is the maximum
+finite normalized power values in `[-120, 0]` dB, using the specified
+`1e-12` normalized-power floor. `max_value` is the maximum
 power before normalization and is positive and finite for a successful result.
 `phi` has `phi_steps` samples and excludes `2*pi`; there is no duplicated seam
 column. The response carries no Cartesian vertices or triangle indices; these

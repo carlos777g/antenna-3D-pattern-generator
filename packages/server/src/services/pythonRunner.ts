@@ -6,6 +6,18 @@ import type {
 } from "schema";
 import type { PythonRequest, PythonRunnerOptions } from "../types.js";
 
+const ANALYTICAL_ERROR_CODES = new Set<AnalyticalPatternErrorCode>([
+  "INVALID_REQUEST",
+  "EMPTY",
+  "TOO_LONG",
+  "SYNTAX",
+  "FORBIDDEN_NODE",
+  "UNKNOWN_SYMBOL",
+  "UNKNOWN_FUNCTION",
+  "TOO_COMPLEX",
+  "NO_VALID_SAMPLES",
+]);
+
 export class PythonProcessError extends Error {
   constructor(message: string) {
     super(message);
@@ -106,8 +118,10 @@ function runPythonJsonRequest<T>(
               const position = record.position;
               if (
                 typeof code === "string" &&
+                ANALYTICAL_ERROR_CODES.has(code as AnalyticalPatternErrorCode) &&
                 typeof message === "string" &&
-                (position === null || (typeof position === "number" && Number.isInteger(position)))
+                (position === null ||
+                  (typeof position === "number" && Number.isInteger(position) && position >= 0))
               ) {
                 finishReject(
                   new PythonAnalyticalError(

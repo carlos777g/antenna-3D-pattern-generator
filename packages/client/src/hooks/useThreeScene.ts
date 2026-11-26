@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { Pattern3dError, type Pattern3d, type PatternSample } from "schema";
+import {
+  Pattern3dError,
+  type AnalyticalPatternResponse,
+  type Pattern3d,
+  type PatternSample,
+} from "schema";
 import { SceneManager } from "../core/SceneManager";
 import { GeometryBuilder } from "../core/GeometryBuilder";
+import { AnalyticalGeometryBuilder } from "../core/AnalyticalGeometryBuilder";
 import { ColorMapper, HEATMAP_RANGE_DB } from "../core/ColorMapper";
 import { DEFAULT_RADIUS_GAMMA } from "../core/radiusMapping";
 import type { PatternProbe } from "../core/patternProbe";
@@ -23,6 +29,7 @@ export function useThreeScene(
   radiusGamma: number = DEFAULT_RADIUS_GAMMA,
   onProbe: (probe: PatternProbe | null) => void = NOOP_PROBE,
   sourcePattern: PatternSample[] | null = null,
+  analyticalPattern: AnalyticalPatternResponse | null = null,
 ): { error: string | null; sceneRef: RefObject<SceneManager | null> } {
   const sceneRef = useRef<SceneManager | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +78,18 @@ export function useThreeScene(
   useEffect(() => {
     const manager = sceneRef.current;
     if (!manager) return;
+    if (analyticalPattern) {
+      manager.setProbeTarget(null, null, null);
+      try {
+        const geometry = AnalyticalGeometryBuilder.build(analyticalPattern);
+        manager.setPatternGeometry(geometry);
+        setError(null);
+      } catch (caught) {
+        setError(String(caught));
+      }
+      return;
+    }
+
     manager.setProbeTarget(pattern, sourcePattern, onProbe);
     if (!pattern) return;
 
@@ -79,11 +98,11 @@ export function useThreeScene(
         floorDb,
         radiusGamma,
       });
-        ColorMapper.applyMagnitudeColors(
-          geometry,
-          pattern.magnitudeDb,
-          HEATMAP_RANGE_DB,
-        );
+      ColorMapper.applyMagnitudeColors(
+        geometry,
+        pattern.magnitudeDb,
+        HEATMAP_RANGE_DB,
+      );
       manager.setPatternGeometry(geometry);
       setError(null);
     } catch (caught) {
@@ -94,7 +113,14 @@ export function useThreeScene(
           : String(caught),
       );
     }
-  }, [pattern, floorDb, radiusGamma, onProbe, sourcePattern]);
+  }, [
+    pattern,
+    analyticalPattern,
+    floorDb,
+    radiusGamma,
+    onProbe,
+    sourcePattern,
+  ]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   return { error, sceneRef };
