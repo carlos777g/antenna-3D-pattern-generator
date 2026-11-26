@@ -60,6 +60,18 @@ const validBody = {
 };
 
 describe("POST /api/pattern/analytical", () => {
+  it("returns 400 for malformed JSON before spawning Python", async () => {
+    const context = await makeContext();
+
+    const response = await request(context.app)
+      .post("/api/pattern/analytical")
+      .set("Content-Type", "application/json")
+      .send('{"expression":');
+
+    expect(response.status).toBe(400);
+    await expect(readFile(context.receivedPath)).rejects.toThrow();
+  });
+
   it("delegates a normalized request and returns the analytic response", async () => {
     const context = await makeContext();
 

@@ -76,6 +76,7 @@ def test_reports_character_offset_after_non_ascii_text():
         ("theta if 1 else 2", "FORBIDDEN_NODE"),
         ("x", "UNKNOWN_SYMBOL"),
         ("True", "FORBIDDEN_NODE"),
+        ("sin", "FORBIDDEN_NODE"),
     ],
 )
 def test_rejects_expression_inputs_with_exact_codes(expression, expected_code):

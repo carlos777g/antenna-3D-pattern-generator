@@ -59,4 +59,23 @@ describe("analytical pattern Express-to-Python integration", () => {
     });
     expect(JSON.stringify(response.body)).not.toMatch(/Traceback|File ".*\.py"/);
   });
+
+  it("rejects a bare function name through the structured expression error path", async () => {
+    const response = await request(app)
+      .post("/api/pattern/analytical")
+      .send({
+        expression: "sin",
+        quantity: "field",
+        theta_steps: 8,
+        phi_steps: 8,
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body).toEqual({
+      code: "FORBIDDEN_NODE",
+      message: "function names must be called",
+      position: 0,
+    });
+    expect(JSON.stringify(response.body)).not.toMatch(/Traceback|RuntimeError/);
+  });
 });

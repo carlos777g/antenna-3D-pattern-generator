@@ -30,6 +30,15 @@ export function createApp(options: AppOptions): Express {
       });
       return;
     }
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "type" in error &&
+      error.type === "entity.parse.failed"
+    ) {
+      response.status(400).json({ error: "invalid JSON request body" });
+      return;
+    }
     if (error) {
       response.status(500).json({ error: "request failed" });
       return;

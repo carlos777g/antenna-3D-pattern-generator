@@ -115,7 +115,9 @@ class _AstValidator:
             return
 
         if isinstance(node, ast.Name):
-            if node.id not in _VARIABLE_NAMES | set(_CONSTANTS) | set(_FUNCTIONS):
+            if node.id in _FUNCTIONS:
+                self._reject("FORBIDDEN_NODE", "function names must be called", node)
+            if node.id not in _VARIABLE_NAMES | set(_CONSTANTS):
                 self._reject("UNKNOWN_SYMBOL", f"unknown symbol: {node.id}", node)
             return
 
