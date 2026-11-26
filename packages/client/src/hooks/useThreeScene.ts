@@ -79,7 +79,7 @@ export function useThreeScene(
     const manager = sceneRef.current;
     if (!manager) return;
     if (analyticalPattern) {
-      manager.setProbeTarget(null, null, null);
+      manager.setAnalyticalProbeTarget(analyticalPattern, onProbe);
       try {
         const geometry = AnalyticalGeometryBuilder.build(analyticalPattern);
         manager.setPatternGeometry(geometry);

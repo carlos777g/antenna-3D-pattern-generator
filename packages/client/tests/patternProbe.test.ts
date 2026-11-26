@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Pattern3d, PatternSample } from "schema";
-import { probePatternAtPoint } from "../src/core/patternProbe";
+import type { AnalyticalPatternResponse, Pattern3d, PatternSample } from "schema";
+import { probeAnalyticalPatternAtPoint, probePatternAtPoint } from "../src/core/patternProbe";
 
 function makePattern(): Pattern3d {
   return {
@@ -20,6 +20,19 @@ function makeSourcePattern(): PatternSample[] {
     angleDeg,
     magnitudeDb: angleDeg <= 4 ? -8.88 : -10 - angleDeg,
   }));
+}
+
+function makeAnalyticalPattern(): AnalyticalPatternResponse {
+  return {
+    theta_steps: 8,
+    phi_steps: 8,
+    radii: new Array(7 * 8).fill(1),
+    level_db: Array.from({ length: 7 * 8 }, (_, index) => index === 0 ? 0 : -index),
+    pole_north_radius: 1,
+    pole_south_radius: 1,
+    invalid_sample_count: 0,
+    max_value: 1,
+  };
 }
 
 describe("probePatternAtPoint", () => {
@@ -65,5 +78,44 @@ describe("probePatternAtPoint", () => {
 
   it("returns null for the zero vector", () => {
     expect(probePatternAtPoint({ x: 0, y: 0, z: 0 }, makePattern(), makeSourcePattern())).toBeNull();
+  });
+});
+
+describe("probeAnalyticalPatternAtPoint", () => {
+  it("returns the nearest analytic grid value and spherical angles", () => {
+    const thetaIndex = 3;
+    const phiIndex = 2;
+    const theta = thetaIndex * Math.PI / 8;
+    const phi = phiIndex * 2 * Math.PI / 8;
+    const result = probeAnalyticalPatternAtPoint(
+      {
+        x: Math.sin(theta) * Math.cos(phi),
+        y: Math.sin(theta) * Math.sin(phi),
+        z: Math.cos(theta),
+      },
+      makeAnalyticalPattern(),
+    );
+
+    expect(result).toEqual({
+      thetaDeg: 67.5,
+      phiDeg: 90,
+      magnitudeDb: -( (thetaIndex - 1) * 8 + phiIndex ),
+    });
+  });
+
+  it("uses the nearest interior ring at the poles and wraps the phi seam", () => {
+    const pattern = makeAnalyticalPattern();
+
+    expect(probeAnalyticalPatternAtPoint({ x: 0, y: 0, z: 1 }, pattern)).toEqual({
+      thetaDeg: 22.5,
+      phiDeg: 0,
+      magnitudeDb: 0,
+    });
+    expect(probeAnalyticalPatternAtPoint({ x: 1, y: -0.001, z: 0 }, pattern)?.phiDeg).toBe(0);
+    expect(probeAnalyticalPatternAtPoint({ x: 0, y: 0, z: -1 }, pattern)?.thetaDeg).toBe(157.5);
+  });
+
+  it("returns null for the zero vector", () => {
+    expect(probeAnalyticalPatternAtPoint({ x: 0, y: 0, z: 0 }, makeAnalyticalPattern())).toBeNull();
   });
 });

@@ -1,7 +1,11 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import type { Pattern3d, PatternSample } from "schema";
-import { probePatternAtPoint, type PatternProbe } from "./patternProbe";
+import type { AnalyticalPatternResponse, Pattern3d, PatternSample } from "schema";
+import {
+  probeAnalyticalPatternAtPoint,
+  probePatternAtPoint,
+  type PatternProbe,
+} from "./patternProbe";
 
 /**
  * SceneManager
@@ -28,6 +32,7 @@ export class SceneManager {
   private pointer: THREE.Vector2;
   private probePattern: Pattern3d | null;
   private sourcePattern: PatternSample[] | null;
+  private analyticalProbePattern: AnalyticalPatternResponse | null;
   private onProbe: ((probe: PatternProbe | null) => void) | null;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -85,6 +90,7 @@ export class SceneManager {
     this.pointer = new THREE.Vector2();
     this.probePattern = null;
     this.sourcePattern = null;
+    this.analyticalProbePattern = null;
     this.onProbe = null;
     this.canvas.addEventListener("pointermove", this.handlePointerMove);
 
@@ -126,6 +132,17 @@ export class SceneManager {
   ): void {
     this.probePattern = pattern;
     this.sourcePattern = sourcePattern;
+    this.analyticalProbePattern = null;
+    this.onProbe = onProbe;
+  }
+
+  setAnalyticalProbeTarget(
+    pattern: AnalyticalPatternResponse,
+    onProbe: ((probe: PatternProbe | null) => void) | null,
+  ): void {
+    this.probePattern = null;
+    this.sourcePattern = null;
+    this.analyticalProbePattern = pattern;
     this.onProbe = onProbe;
   }
 
@@ -146,7 +163,7 @@ export class SceneManager {
   }
 
   private handlePointerMove = (event: PointerEvent): void => {
-    if (!this.patternMesh || !this.probePattern || !this.sourcePattern || !this.onProbe) return;
+    if (!this.patternMesh || !this.onProbe) return;
 
     const bounds = this.canvas.getBoundingClientRect();
     if (bounds.width === 0 || bounds.height === 0) {
@@ -166,13 +183,12 @@ export class SceneManager {
     }
 
     const antennaPoint = this.patternMesh.worldToLocal(intersection.point.clone());
-    this.onProbe(
-      probePatternAtPoint(
-        { x: antennaPoint.x, y: antennaPoint.y, z: antennaPoint.z },
-        this.probePattern,
-        this.sourcePattern,
-      ),
-    );
+    const point = { x: antennaPoint.x, y: antennaPoint.y, z: antennaPoint.z };
+    if (this.analyticalProbePattern) {
+      this.onProbe(probeAnalyticalPatternAtPoint(point, this.analyticalProbePattern));
+    } else if (this.probePattern && this.sourcePattern) {
+      this.onProbe(probePatternAtPoint(point, this.probePattern, this.sourcePattern));
+    }
   };
 
   private addAxisLabel(

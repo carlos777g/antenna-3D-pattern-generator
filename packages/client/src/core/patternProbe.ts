@@ -1,4 +1,4 @@
-import type { Pattern3d, PatternSample } from "schema";
+import type { AnalyticalPatternResponse, Pattern3d, PatternSample } from "schema";
 
 export interface CartesianPoint {
   x: number;
@@ -44,5 +44,31 @@ export function probePatternAtPoint(
     thetaDeg,
     phiDeg,
     magnitudeDb: sourceSample.magnitudeDb,
+  };
+}
+
+/** Finds the nearest interior analytic sample at a point in the antenna frame. */
+export function probeAnalyticalPatternAtPoint(
+  point: CartesianPoint,
+  pattern: AnalyticalPatternResponse,
+): PatternProbe | null {
+  const radius = Math.hypot(point.x, point.y, point.z);
+  if (!Number.isFinite(radius) || radius === 0) return null;
+
+  const theta = Math.acos(Math.max(-1, Math.min(1, point.z / radius)));
+  const phi = (Math.atan2(point.y, point.x) + 2 * Math.PI) % (2 * Math.PI);
+  const thetaIndex = Math.max(
+    1,
+    Math.min(pattern.theta_steps - 1, Math.round(theta * pattern.theta_steps / Math.PI)),
+  );
+  const phiIndex = Math.round(phi * pattern.phi_steps / (2 * Math.PI)) % pattern.phi_steps;
+  const sampleIndex = (thetaIndex - 1) * pattern.phi_steps + phiIndex;
+  const magnitudeDb = pattern.level_db[sampleIndex];
+  if (magnitudeDb === undefined || !Number.isFinite(magnitudeDb)) return null;
+
+  return {
+    thetaDeg: (thetaIndex * 180) / pattern.theta_steps,
+    phiDeg: (phiIndex * 360) / pattern.phi_steps,
+    magnitudeDb,
   };
 }
