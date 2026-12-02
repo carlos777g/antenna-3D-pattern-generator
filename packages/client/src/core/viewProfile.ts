@@ -1,4 +1,4 @@
-import type { PatternView } from "schema";
+import type { PatternView, ReconstructionMethod } from "schema";
 import { magnitudeToRadius } from "./radiusMapping";
 
 export interface ViewProfilePoint {
@@ -12,6 +12,7 @@ export function buildViewProfilePoints(
   view: PatternView,
   floorDb: number,
   radiusGamma: number,
+  reconstructionMethod: ReconstructionMethod | null = "revolution",
 ): ViewProfilePoint[] {
   const frontAngle = view.frontAngleDeg ?? 0;
   return view.pattern.map(({ angleDeg, magnitudeDb }) => {
@@ -25,11 +26,12 @@ export function buildViewProfilePoints(
       };
     }
 
-    // Vertical cuts use the extractor's clockwise-from-North convention:
-    // 0° is the +Z boresight; increasing angles move toward +X (XZ) or +Y (YZ).
-    const polarAngle = ((angleDeg - frontAngle) * Math.PI) / 180;
-    const horizontal = radius * Math.sin(polarAngle);
-    const vertical = radius * Math.cos(polarAngle);
+    // Revolution cuts start at the +Z boresight. Patent XZ cuts use the
+    // patent's convention: angle 0 is the front equator, increasing to +Z.
+    const angle = ((angleDeg - frontAngle) * Math.PI) / 180;
+    const patent = reconstructionMethod === "patent";
+    const horizontal = radius * (patent ? Math.cos(angle) : Math.sin(angle));
+    const vertical = radius * (patent ? -Math.sin(angle) : Math.cos(angle));
     if (view.plane === "XZ") return { x: horizontal, y: 0, z: vertical };
     return { x: 0, y: horizontal, z: vertical };
   });
@@ -40,8 +42,9 @@ export function buildViewProfileSvgPoints(
   view: PatternView,
   floorDb: number,
   radiusGamma: number,
+  reconstructionMethod: ReconstructionMethod | null = "revolution",
 ): string {
-  return buildViewProfilePoints(view, floorDb, radiusGamma)
+  return buildViewProfilePoints(view, floorDb, radiusGamma, reconstructionMethod)
     .map(({ x, y, z }) => {
       const first = view.plane === "YZ" ? y : x;
       const second = view.plane === "XY" ? y : z;

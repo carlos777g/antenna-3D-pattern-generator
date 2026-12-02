@@ -1,4 +1,4 @@
-import type { PatternView } from "schema";
+import type { PatternView, ReconstructionMethod } from "schema";
 import { buildViewProfileSvgPoints } from "../core/viewProfile";
 import { DEFAULT_FLOOR_DB, DEFAULT_RADIUS_GAMMA } from "../core/radiusMapping";
 
@@ -6,10 +6,12 @@ export function ViewProfilesOverlay({
   views,
   floorDb = DEFAULT_FLOOR_DB,
   radiusGamma = DEFAULT_RADIUS_GAMMA,
+  reconstructionMethod = "revolution",
 }: {
   views: PatternView[];
   floorDb?: number;
   radiusGamma?: number;
+  reconstructionMethod?: ReconstructionMethod | null;
 }) {
   if (views.length === 0) return null;
 
@@ -28,7 +30,7 @@ export function ViewProfilesOverlay({
             <line x1="8" y1="50" x2="92" y2="50" stroke="#343447" strokeWidth="0.5" />
             <line x1="50" y1="8" x2="50" y2="92" stroke="#343447" strokeWidth="0.5" />
             <polyline
-              points={buildViewProfileSvgPoints(view, floorDb, radiusGamma)}
+              points={buildViewProfileSvgPoints(view, floorDb, radiusGamma, reconstructionMethod)}
               fill="none"
               stroke={view.plane === "XY" ? "#5eead4" : "#fbbf24"}
               strokeWidth="1.5"

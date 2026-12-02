@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import type { AnalyticalPatternResponse, Pattern3d, PatternSample, PatternView } from "schema";
+import type { AnalyticalPatternResponse, Pattern3d, PatternSample, PatternView, ReconstructionMethod } from "schema";
 import {
   probeAnalyticalPatternAtPoint,
   probePatternAtPoint,
@@ -128,7 +128,7 @@ export class SceneManager {
     this.frame.add(this.patternMesh);
   }
 
-  setViewProfiles(views: PatternView[], floorDb: number, radiusGamma: number): void {
+  setViewProfiles(views: PatternView[], floorDb: number, radiusGamma: number, method: ReconstructionMethod | null): void {
     for (const contour of this.viewContours) {
       this.frame.remove(contour);
       contour.geometry.dispose();
@@ -136,7 +136,7 @@ export class SceneManager {
     }
     this.viewContours = views.map((view) => {
       const geometry = new THREE.BufferGeometry().setFromPoints(
-        buildViewProfilePoints(view, floorDb, radiusGamma).map(
+          buildViewProfilePoints(view, floorDb, radiusGamma, method).map(
           ({ x, y, z }) => new THREE.Vector3(x, y, z),
         ),
       );
