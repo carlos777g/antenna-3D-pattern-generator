@@ -25,9 +25,9 @@
 MANUFACTURER_CONFIGS = {
     "taoglas": {
         "rgb_range": {
-            "r_min": 25, "r_max": 35,
-            "g_min": 0,  "g_max": 255,
-            "b_min": 0,  "b_max": 255,
+            "r_min": 35, "r_max": 103,
+            "g_min": 120,  "g_max": 190,
+            "b_min": 180,  "b_max": 217,
         },
         "angle_offset_deg": 0,      # grados: dónde está 0 grados en la imagen (sentido horario desde arriba)
         # db_scale piecewise: los anillos punteados de la cuadrícula están
