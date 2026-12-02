@@ -42,4 +42,20 @@ describe("buildViewProfilePoints", () => {
     expect(points[1]?.y).toBeCloseTo(1);
     expect(points[1]?.x).toBe(0);
   });
+
+  it("aligns the patent XZ contour with the patent's equator-to-boresight angle convention", () => {
+    const points = buildViewProfilePoints({
+      ...view,
+      plane: "XZ",
+      pattern: [
+        { angleDeg: 0, magnitudeDb: 0 },
+        { angleDeg: 270, magnitudeDb: 0 },
+      ],
+    }, -40, 1, "patent");
+
+    expect(points[0]?.x).toBeCloseTo(1);
+    expect(points[0]?.z).toBeCloseTo(0);
+    expect(points[1]?.x).toBeCloseTo(0);
+    expect(points[1]?.z).toBeCloseTo(1);
+  });
 });

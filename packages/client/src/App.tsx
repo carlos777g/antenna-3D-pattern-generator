@@ -35,6 +35,7 @@ export default function App() {
   const [pattern, setPattern] = useState<Pattern3d | null>(null);
   const [sourcePattern, setSourcePattern] = useState<PatternSample[] | null>(null);
   const [views, setViews] = useState<PatternView[]>([]);
+  const [reconstructionMethod, setReconstructionMethod] = useState<"revolution" | "patent" | null>(null);
   const [probe, setProbe] = useState<PatternProbe | null>(null);
   const [floorDb, setFloorDb] = useState(DEFAULT_FLOOR_DB);
   const [radiusGamma, setRadiusGamma] = useState(DEFAULT_RADIUS_GAMMA);
@@ -55,6 +56,7 @@ export default function App() {
     sourcePattern,
     analyticalPattern,
     views,
+    reconstructionMethod,
   );
 
   const handleReconstruction = async (input: ReconstructionInput) => {
@@ -66,6 +68,7 @@ export default function App() {
       if (generation !== requestGenerationRef.current) return;
       setPattern(session.pattern3d ?? null);
       setViews(session.views);
+      setReconstructionMethod(session.reconstructionMethod);
       setAnalyticalPattern(null);
       setSourcePattern(session.views[0]?.pattern ?? null);
       setProbe(null);
@@ -75,6 +78,7 @@ export default function App() {
       setRequestError(String(caught));
       setPattern(null);
       setViews([]);
+      setReconstructionMethod(null);
       setSourcePattern(null);
       setProbe(null);
       setFrontBackDifferenceDb(null);
@@ -95,6 +99,7 @@ export default function App() {
       if (generation !== requestGenerationRef.current) return;
       setPattern(session.pattern3d ?? null);
       setViews(session.views);
+      setReconstructionMethod(session.reconstructionMethod);
       setAnalyticalPattern(null);
       setSourcePattern(session.views[0]?.pattern ?? null);
       setProbe(null);
@@ -104,6 +109,7 @@ export default function App() {
       setRequestError(String(caught));
       setPattern(null);
       setViews([]);
+      setReconstructionMethod(null);
       setSourcePattern(null);
       setProbe(null);
       setFrontBackDifferenceDb(null);
@@ -117,6 +123,7 @@ export default function App() {
     setRequestError(null);
     setPattern(null);
     setViews([]);
+    setReconstructionMethod(null);
     setAnalyticalPattern(response);
     setSourcePattern(null);
     setProbe(null);
@@ -161,7 +168,7 @@ export default function App() {
     <div className="flex h-screen bg-[#0f0f1a] text-[#e0e0ff] font-mono">
       <Viewport canvasRef={canvasRef} error={renderError}>
         <HeatmapLegend />
-        <ViewProfilesOverlay views={views} floorDb={floorDb} radiusGamma={radiusGamma} />
+        <ViewProfilesOverlay views={views} floorDb={floorDb} radiusGamma={radiusGamma} reconstructionMethod={reconstructionMethod} />
         {probe && (
           <output
             aria-live="polite"
