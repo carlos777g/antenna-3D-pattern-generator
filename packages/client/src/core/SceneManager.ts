@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import type { AnalyticalPatternResponse, Pattern3d, PatternSample } from "schema";
+import type { AnalyticalPatternResponse, Pattern3d, PatternSample, PatternView } from "schema";
 import {
   probeAnalyticalPatternAtPoint,
   probePatternAtPoint,
   type PatternProbe,
 } from "./patternProbe";
+import { buildViewProfilePoints } from "./viewProfile";
 
 /**
  * SceneManager
@@ -26,6 +27,7 @@ export class SceneManager {
   private frame: THREE.Group;
   private axisLabels: THREE.Sprite[];
   private patternMesh: THREE.Mesh | null;
+  private viewContours: THREE.Line[];
   private controls: OrbitControls;
   private animId: number | null;
   private raycaster: THREE.Raycaster;
@@ -86,6 +88,7 @@ export class SceneManager {
     ];
 
     this.patternMesh = null;
+    this.viewContours = [];
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this.probePattern = null;
@@ -125,6 +128,33 @@ export class SceneManager {
     this.frame.add(this.patternMesh);
   }
 
+  setViewProfiles(views: PatternView[], floorDb: number, radiusGamma: number): void {
+    for (const contour of this.viewContours) {
+      this.frame.remove(contour);
+      contour.geometry.dispose();
+      (contour.material as THREE.Material).dispose();
+    }
+    this.viewContours = views.map((view) => {
+      const geometry = new THREE.BufferGeometry().setFromPoints(
+        buildViewProfilePoints(view, floorDb, radiusGamma).map(
+          ({ x, y, z }) => new THREE.Vector3(x, y, z),
+        ),
+      );
+      const contour = new THREE.LineLoop(
+        geometry,
+        new THREE.LineBasicMaterial({
+          color: view.plane === "XY" ? 0x5eead4 : view.plane === "XZ" ? 0xfbbf24 : 0xc084fc,
+          depthTest: false,
+          transparent: true,
+          opacity: 0.95,
+        }),
+      );
+      contour.renderOrder = 2;
+      this.frame.add(contour);
+      return contour;
+    });
+  }
+
   setProbeTarget(
     pattern: Pattern3d | null,
     sourcePattern: PatternSample[] | null,
@@ -153,6 +183,10 @@ export class SceneManager {
     if (this.patternMesh) {
       this.patternMesh.geometry.dispose();
       (this.patternMesh.material as THREE.Material).dispose();
+    }
+    for (const contour of this.viewContours) {
+      contour.geometry.dispose();
+      (contour.material as THREE.Material).dispose();
     }
     for (const label of this.axisLabels) {
       const material = label.material as THREE.SpriteMaterial;

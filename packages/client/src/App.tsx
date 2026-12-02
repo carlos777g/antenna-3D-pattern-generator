@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import type { AnalyticalPatternResponse, Pattern3d, PatternSample } from "schema";
+import type { AnalyticalPatternResponse, Pattern3d, PatternSample, PatternView } from "schema";
 import { DEFAULT_FLOOR_DB, DEFAULT_RADIUS_GAMMA } from "./core/radiusMapping";
 import { GeometryBuilder } from "./core/GeometryBuilder";
 import { buildMeshExport } from "./core/meshExport";
@@ -17,6 +17,7 @@ import { ReconstructionForm } from "./components/ReconstructionForm";
 import { AnalyticalPatternForm } from "./components/AnalyticalPatternForm";
 import { HeatmapLegend } from "./components/HeatmapLegend";
 import type { PatternProbe } from "./core/patternProbe";
+import { ViewProfilesOverlay } from "./components/ViewProfilesOverlay";
 
 function download(filename: string, href: string): void {
   const anchor = document.createElement("a");
@@ -33,6 +34,7 @@ function download(filename: string, href: string): void {
 export default function App() {
   const [pattern, setPattern] = useState<Pattern3d | null>(null);
   const [sourcePattern, setSourcePattern] = useState<PatternSample[] | null>(null);
+  const [views, setViews] = useState<PatternView[]>([]);
   const [probe, setProbe] = useState<PatternProbe | null>(null);
   const [floorDb, setFloorDb] = useState(DEFAULT_FLOOR_DB);
   const [radiusGamma, setRadiusGamma] = useState(DEFAULT_RADIUS_GAMMA);
@@ -52,6 +54,7 @@ export default function App() {
     setProbe,
     sourcePattern,
     analyticalPattern,
+    views,
   );
 
   const handleReconstruction = async (input: ReconstructionInput) => {
@@ -62,6 +65,7 @@ export default function App() {
       const session = await submitReconstruction(input);
       if (generation !== requestGenerationRef.current) return;
       setPattern(session.pattern3d ?? null);
+      setViews(session.views);
       setAnalyticalPattern(null);
       setSourcePattern(session.views[0]?.pattern ?? null);
       setProbe(null);
@@ -70,6 +74,7 @@ export default function App() {
       if (generation !== requestGenerationRef.current) return;
       setRequestError(String(caught));
       setPattern(null);
+      setViews([]);
       setSourcePattern(null);
       setProbe(null);
       setFrontBackDifferenceDb(null);
@@ -89,6 +94,7 @@ export default function App() {
       const session = await submitJsonReconstruction(file, options);
       if (generation !== requestGenerationRef.current) return;
       setPattern(session.pattern3d ?? null);
+      setViews(session.views);
       setAnalyticalPattern(null);
       setSourcePattern(session.views[0]?.pattern ?? null);
       setProbe(null);
@@ -97,6 +103,7 @@ export default function App() {
       if (generation !== requestGenerationRef.current) return;
       setRequestError(String(caught));
       setPattern(null);
+      setViews([]);
       setSourcePattern(null);
       setProbe(null);
       setFrontBackDifferenceDb(null);
@@ -109,6 +116,7 @@ export default function App() {
     requestGenerationRef.current += 1;
     setRequestError(null);
     setPattern(null);
+    setViews([]);
     setAnalyticalPattern(response);
     setSourcePattern(null);
     setProbe(null);
@@ -153,6 +161,7 @@ export default function App() {
     <div className="flex h-screen bg-[#0f0f1a] text-[#e0e0ff] font-mono">
       <Viewport canvasRef={canvasRef} error={renderError}>
         <HeatmapLegend />
+        <ViewProfilesOverlay views={views} floorDb={floorDb} radiusGamma={radiusGamma} />
         {probe && (
           <output
             aria-live="polite"

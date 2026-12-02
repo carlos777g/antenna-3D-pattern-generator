@@ -4,6 +4,7 @@ import {
   type AnalyticalPatternResponse,
   type Pattern3d,
   type PatternSample,
+  type PatternView,
 } from "schema";
 import { SceneManager } from "../core/SceneManager";
 import { GeometryBuilder } from "../core/GeometryBuilder";
@@ -30,6 +31,7 @@ export function useThreeScene(
   onProbe: (probe: PatternProbe | null) => void = NOOP_PROBE,
   sourcePattern: PatternSample[] | null = null,
   analyticalPattern: AnalyticalPatternResponse | null = null,
+  views: PatternView[] = [],
 ): { error: string | null; sceneRef: RefObject<SceneManager | null> } {
   const sceneRef = useRef<SceneManager | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +80,7 @@ export function useThreeScene(
   useEffect(() => {
     const manager = sceneRef.current;
     if (!manager) return;
+    manager.setViewProfiles(views, floorDb, radiusGamma);
     if (analyticalPattern) {
       manager.setAnalyticalProbeTarget(analyticalPattern, onProbe);
       try {
@@ -120,6 +123,7 @@ export function useThreeScene(
     radiusGamma,
     onProbe,
     sourcePattern,
+    views,
   ]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
