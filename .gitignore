@@ -86,3 +86,6 @@ data/sessions/*.json
 
 # --- Local worktrees ---
 .worktrees/
+
+# --- Pattern tests ---
+*pruebas-patrones/
