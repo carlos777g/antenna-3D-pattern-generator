@@ -170,6 +170,31 @@ MANUFACTURER_CONFIGS = {
         "center_method": "median",
         "hough_min_radius": 70, "hough_max_radius": 110,
     },
+    "sample": {
+        "rgb_range": {
+            "r_min": 3, "r_max": 40,
+            "g_min": 0, "g_max": 10,
+            "b_min": 222, "b_max": 255,
+        },
+        # 0 grados está al norte; los ángulos avanzan en sentido horario.
+        "angle_offset_deg": 0,
+        "db_scale": {
+            "center_db": -60,
+            "outer_db": 0,
+        },
+        # El intervalo incluye los anillos interiores grises (179-239) y el
+        # anillo exterior más oscuro (39-135).
+        "circle_color_range": {
+            "r_min": 200, "r_max": 210,
+            "g_min": 200, "g_max": 210,
+            "b_min": 200, "b_max": 210,
+        },
+        # Seis intervalos de 10 dB desde el centro (-60 dB) hasta el exterior (0 dB).
+        "ring_count": 6,
+        "max_ring_radius_px": None,
+        "center_method": "median",
+        "hough_min_radius": 20, "hough_max_radius": 110,
+    },
 }
 
 VALID_CENTER_METHODS = frozenset({"median", "largest_cluster"})
