@@ -12,7 +12,7 @@ vi.mock("../src/components/Viewport", () => ({
   Viewport: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock("../src/components/ControlPanel", () => ({
-  ControlPanel: ({ children }: { children: ReactNode }) => <aside>{children}</aside>,
+  ControlPanel: ({ children, ...props }: { children: ReactNode; [key: string]: unknown }) => <aside {...props}>{children}</aside>,
 }));
 vi.mock("../src/components/ReconstructionForm", () => ({
   ReconstructionForm: () => <div data-testid="image-form" />,
@@ -27,7 +27,7 @@ describe("App input source mode", () => {
   it("analyticalModeShowsOnlyOneInputSource", () => {
     render(<App />);
 
-    const mode = screen.getByLabelText(/input mode/i) as HTMLSelectElement;
+    const mode = screen.getByLabelText(/tipo de entrada/i) as HTMLSelectElement;
     expect(screen.getByTestId("image-form")).toBeTruthy();
     expect(screen.queryByTestId("analytical-form")).toBeNull();
 
@@ -38,5 +38,14 @@ describe("App input source mode", () => {
     fireEvent.change(mode, { target: { value: "image" } });
     expect(screen.getByTestId("image-form")).toBeTruthy();
     expect(screen.queryByTestId("analytical-form")).toBeNull();
+  });
+
+  it("toggles the sidebar with an accessible menu button", () => {
+    render(<App />);
+    const toggle = screen.getByRole("button", { name: /ocultar ajustes/i });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: /mostrar ajustes/i }).getAttribute("aria-expanded"))
+      .toBe("false");
   });
 });

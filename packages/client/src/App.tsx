@@ -37,6 +37,7 @@ export default function App() {
   const [views, setViews] = useState<PatternView[]>([]);
   const [reconstructionMethod, setReconstructionMethod] = useState<"revolution" | "patent" | null>(null);
   const [probe, setProbe] = useState<PatternProbe | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [floorDb, setFloorDb] = useState(DEFAULT_FLOOR_DB);
   const [radiusGamma, setRadiusGamma] = useState(DEFAULT_RADIUS_GAMMA);
   const [frontBackDifferenceDb, setFrontBackDifferenceDb] = useState<number | null>(null);
@@ -165,7 +166,19 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-screen bg-[#0f0f1a] text-[#e0e0ff] font-mono">
+    <div className="relative flex h-screen min-h-0 overflow-hidden bg-[#0f0f1a] text-[#e0e0ff] font-mono">
+      <button
+        type="button"
+        aria-label={sidebarOpen ? "Ocultar ajustes" : "Mostrar ajustes"}
+        aria-expanded={sidebarOpen}
+        aria-controls="settings-sidebar"
+        onClick={() => setSidebarOpen((open) => !open)}
+        className="absolute right-3 top-3 z-40 flex h-11 w-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded border border-cyan-300 bg-slate-900/95 text-cyan-100 shadow-lg hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200"
+      >
+        <span className="h-0.5 w-5 bg-current" />
+        <span className="h-0.5 w-5 bg-current" />
+        <span className="h-0.5 w-5 bg-current" />
+      </button>
       <Viewport canvasRef={canvasRef} error={renderError}>
         <HeatmapLegend />
         <ViewProfilesOverlay views={views} floorDb={floorDb} radiusGamma={radiusGamma} reconstructionMethod={reconstructionMethod} />
@@ -173,12 +186,17 @@ export default function App() {
           <output
             aria-live="polite"
             aria-label="Selected pattern sample"
-            className="absolute bottom-4 left-4 rounded bg-[#171725]/95 px-3 py-2 text-sm shadow"
+            className="pointer-events-none absolute bottom-4 left-4 z-20 rounded border border-[#5eead4]/70 bg-[#090d18]/95 px-3 py-2 text-base font-semibold text-white shadow-lg shadow-black/50"
           >
             θ {probe.thetaDeg}° · φ {probe.phiDeg}° · {probe.magnitudeDb} dB
           </output>
         )}
       </Viewport>
+      <div
+        id="settings-sidebar"
+        className={`absolute inset-y-0 right-0 z-30 w-[min(20rem,calc(100vw-3.5rem))] transform transition-transform duration-200 ease-out md:relative md:inset-auto md:w-80 md:shrink-0 ${sidebarOpen ? "translate-x-0" : "translate-x-full md:hidden"}`}
+        aria-hidden={!sidebarOpen}
+      >
       <ControlPanel
         floorDb={floorDb}
         onFloorChange={setFloorDb}
@@ -189,17 +207,17 @@ export default function App() {
         frontBackDifferenceDb={frontBackDifferenceDb}
         error={renderError}
       >
-        <label className="text-[11px] text-[#aaa]" htmlFor="input-source-mode">
-          Input mode
+        <label className="text-sm text-[#d1d5db]" htmlFor="input-source-mode">
+          Tipo de entrada
         </label>
         <select
           id="input-source-mode"
           value={sourceMode}
           onChange={(event) => handleSourceModeChange(event.target.value as "image" | "analytic")}
-          className="border border-[#333] bg-[#101020] p-2 text-xs"
+          className="cursor-pointer border border-[#64748b] bg-[#1e293b] p-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
         >
-          <option value="image">Image</option>
-          <option value="analytic">Analytical expression</option>
+          <option value="image">Imagen</option>
+          <option value="analytic">Expresión analítica</option>
         </select>
         {sourceMode === "image" ? (
           <ReconstructionForm
@@ -220,6 +238,7 @@ export default function App() {
           disabled={!pattern}
         />
       </ControlPanel>
+      </div>
     </div>
   );
 }

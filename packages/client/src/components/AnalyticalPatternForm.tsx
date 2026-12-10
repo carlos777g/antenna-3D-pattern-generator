@@ -8,15 +8,15 @@ import {
 const DEBOUNCE_MS = 300;
 
 const PRESETS = [
-  { value: "isotropic", label: "Isotropic", expression: "1" },
-  { value: "short-dipole", label: "Short dipole", expression: "sin(theta)" },
+  { value: "isotropic", label: "Isotrópica", expression: "1" },
+  { value: "short-dipole", label: "Dipolo corto", expression: "sin(theta)" },
   {
     value: "half-wave-dipole",
-    label: "Half-wave dipole",
+    label: "Dipolo de media onda",
     expression: "cos(pi/2*cos(theta))/sin(theta)",
   },
-  { value: "cardioid", label: "Cardioid", expression: "0.5*(1+cos(theta))" },
-  { value: "pencil-beam", label: "Pencil beam", expression: "exp(-(theta/0.3)^2)" },
+  { value: "cardioid", label: "Cardioide", expression: "0.5*(1+cos(theta))" },
+  { value: "pencil-beam", label: "Haz estrecho", expression: "exp(-(theta/0.3)^2)" },
 ] as const;
 
 interface DisplayError {
@@ -150,23 +150,23 @@ export function AnalyticalPatternForm({
   return (
     <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
       <h2 className="border-b border-[#333] pb-2 text-sm font-bold text-[#7b7bff]">
-        Analytical pattern
+        Patrón analítico
       </h2>
-      <label className="text-[11px] text-[#aaa]" htmlFor="analytical-preset">Preset</label>
+      <label className="text-sm text-[#d1d5db]" htmlFor="analytical-preset">Plantilla</label>
       <select
         id="analytical-preset"
         value={preset}
         onChange={updatePreset}
-        className="border border-[#333] bg-[#101020] p-2 text-xs"
+        className="cursor-pointer border border-[#64748b] bg-[#1e293b] p-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
       >
-        <option value="custom">Custom expression</option>
+        <option value="custom">Expresión personalizada</option>
         {PRESETS.map((entry) => (
           <option key={entry.value} value={entry.value}>{entry.label}</option>
         ))}
       </select>
 
-      <label className="text-[11px] text-[#aaa]" htmlFor="analytical-expression">
-        Expression f(theta, phi)
+      <label className="text-sm text-[#d1d5db]" htmlFor="analytical-expression">
+        Expresión f(theta, phi)
       </label>
       <input
         id="analytical-expression"
@@ -174,18 +174,18 @@ export function AnalyticalPatternForm({
         maxLength={500}
         value={expression}
         onChange={updateExpression}
-        className="border border-[#333] bg-[#101020] p-2 text-xs"
+        className="border border-[#64748b] bg-[#1e293b] p-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
       />
 
-      <label className="text-[11px] text-[#aaa]" htmlFor="analytical-quantity">Quantity</label>
+      <label className="text-sm text-[#d1d5db]" htmlFor="analytical-quantity">Magnitud</label>
       <select
         id="analytical-quantity"
         value={quantity}
         onChange={(event) => updateRequestField(() => setQuantity(event.target.value as AnalyticalQuantity))}
-        className="border border-[#333] bg-[#101020] p-2 text-xs"
+        className="cursor-pointer border border-[#64748b] bg-[#1e293b] p-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
       >
-        <option value="field">Field</option>
-        <option value="power">Power</option>
+        <option value="field">Campo</option>
+        <option value="power">Potencia</option>
         <option value="dB">dB</option>
       </select>
 

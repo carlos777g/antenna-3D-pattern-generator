@@ -21,7 +21,7 @@ export function ReconstructionForm({
   const [xyImage, setXyImage] = useState<File | null>(null);
   const [xzImage, setXzImage] = useState<File | null>(null);
   const [imageReconstructionMethod, setImageReconstructionMethod] = useState<"revolution" | "patent">("revolution");
-  const [provider, setProvider] = useState("");
+  const [provider, setProvider] = useState("taoglas");
   const [antennaType, setAntennaType] = useState("");
   const [polarization, setPolarization] = useState("");
   const [plane, setPlane] = useState<"XZ" | "YZ">("XZ");
@@ -39,7 +39,7 @@ export function ReconstructionForm({
     event.preventDefault();
     if (imageReconstructionMethod === "revolution") {
       if (!image) {
-        setValidationError("Select a datasheet image before reconstructing.");
+        setValidationError("Selecciona una imagen antes de reconstruir.");
         return;
       }
       setValidationError(null);
@@ -56,7 +56,7 @@ export function ReconstructionForm({
     }
 
     if (!xyImage || !xzImage) {
-      setValidationError("Select both XY and XZ cut images before reconstructing.");
+      setValidationError("Selecciona ambas imágenes de corte, XY y XZ, antes de reconstruir.");
       return;
     }
     const horizontalAngle = Number(imageHorizontalFrontAngle);
@@ -66,7 +66,7 @@ export function ReconstructionForm({
       !Number.isFinite(horizontalAngle) || horizontalAngle < 0 || horizontalAngle >= 360 ||
       !Number.isFinite(verticalAngle) || verticalAngle < 0 || verticalAngle >= 360
     ) {
-      setValidationError("Front angles must be finite values in [0, 360).");
+      setValidationError("Los ángulos frontales deben ser valores finitos entre 0° y menos de 360°.");
       return;
     }
     setValidationError(null);
@@ -86,11 +86,11 @@ export function ReconstructionForm({
   return (
     <div className="flex flex-col gap-5">
       <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
-      <h2 className="text-[#7b7bff] text-sm font-bold border-b border-[#333] pb-2">
-        Reconstruction
+      <h2 className="text-[#67e8f9] text-lg font-bold border-b border-[#475569] pb-2">
+        Reconstrucción
       </h2>
-      <label className="text-[11px] text-[#aaa]" htmlFor="image-reconstruction-method">
-        Image reconstruction method
+      <label className="text-sm text-[#d1d5db]" htmlFor="image-reconstruction-method">
+        Método de reconstrucción de imagen
       </label>
       <select
         id="image-reconstruction-method"
@@ -99,15 +99,15 @@ export function ReconstructionForm({
           setImageReconstructionMethod(event.target.value as "revolution" | "patent");
           setValidationError(null);
         }}
-        className="bg-[#101020] border border-[#333] p-2 text-xs"
+        className="cursor-pointer bg-[#1e293b] border border-[#64748b] p-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
       >
-        <option value="revolution">Revolution</option>
-        <option value="patent">Patent hybrid</option>
+        <option value="revolution">Revolución</option>
+        <option value="patent">Híbrido de dos cortes</option>
       </select>
       {imageReconstructionMethod === "revolution" ? (
         <>
-          <label className="text-[11px] text-[#aaa]" htmlFor="datasheet-image">
-            Datasheet image
+          <label className="text-sm text-[#d1d5db]" htmlFor="datasheet-image">
+            Imagen de ficha técnica
           </label>
           <input
             id="datasheet-image"
@@ -115,13 +115,13 @@ export function ReconstructionForm({
             accept="image/png,image/jpeg,image/gif,image/webp"
             required
             onChange={(event) => setImage(event.target.files?.[0] ?? null)}
-            className="text-[11px]"
+            className="cursor-pointer text-sm file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-cyan-700 file:px-3 file:py-2 file:text-white hover:file:bg-cyan-600"
           />
         </>
       ) : (
         <>
-          <label className="text-[11px] text-[#aaa]" htmlFor="xy-cut-image">
-            XY horizontal cut image
+          <label className="text-sm text-[#d1d5db]" htmlFor="xy-cut-image">
+            Imagen del corte horizontal XY
           </label>
           <input
             id="xy-cut-image"
@@ -129,10 +129,10 @@ export function ReconstructionForm({
             accept="image/png,image/jpeg,image/gif,image/webp"
             required
             onChange={(event) => setXyImage(event.target.files?.[0] ?? null)}
-            className="text-[11px]"
+            className="cursor-pointer text-sm file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-cyan-700 file:px-3 file:py-2 file:text-white hover:file:bg-cyan-600"
           />
-          <label className="text-[11px] text-[#aaa]" htmlFor="xz-cut-image">
-            XZ vertical cut image
+          <label className="text-sm text-[#d1d5db]" htmlFor="xz-cut-image">
+            Imagen del corte vertical XZ
           </label>
           <input
             id="xz-cut-image"
@@ -140,10 +140,10 @@ export function ReconstructionForm({
             accept="image/png,image/jpeg,image/gif,image/webp"
             required
             onChange={(event) => setXzImage(event.target.files?.[0] ?? null)}
-            className="text-[11px]"
+            className="cursor-pointer text-sm file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-cyan-700 file:px-3 file:py-2 file:text-white hover:file:bg-cyan-600"
           />
-          <label className="text-[11px] text-[#aaa]" htmlFor="image-xy-front-angle">
-            XY front angle (degrees)
+          <label className="text-sm text-[#d1d5db]" htmlFor="image-xy-front-angle">
+        Ángulo frontal XY (grados)
           </label>
           <input
             id="image-xy-front-angle"
@@ -153,10 +153,10 @@ export function ReconstructionForm({
             step="any"
             value={imageHorizontalFrontAngle}
             onChange={(event) => setImageHorizontalFrontAngle(event.target.value)}
-            className="bg-[#101020] border border-[#333] p-2 text-xs"
+            className="bg-[#101020] border border-[#333] p-2 text-sm"
           />
-          <label className="text-[11px] text-[#aaa]" htmlFor="image-xz-front-angle">
-            XZ front angle (degrees)
+          <label className="text-sm text-[#d1d5db]" htmlFor="image-xz-front-angle">
+        Ángulo frontal XZ (grados)
           </label>
           <input
             id="image-xz-front-angle"
@@ -166,56 +166,71 @@ export function ReconstructionForm({
             step="any"
             value={imageVerticalFrontAngle}
             onChange={(event) => setImageVerticalFrontAngle(event.target.value)}
-            className="bg-[#101020] border border-[#333] p-2 text-xs"
+            className="bg-[#101020] border border-[#333] p-2 text-sm"
           />
         </>
       )}
-      <label className="text-[11px] text-[#aaa]" htmlFor="provider">
-        Provider
+      <label className="text-sm text-[#d1d5db]" htmlFor="provider">
+        Proveedor
       </label>
-      <input
+      <select
         id="provider"
         value={provider}
-        required
         onChange={(event) => setProvider(event.target.value)}
-        className="bg-[#101020] border border-[#333] p-2 text-xs"
-      />
-      <label className="text-[11px] text-[#aaa]" htmlFor="antenna-type">
-        Antenna type
+        className="cursor-pointer bg-[#1e293b] border border-[#64748b] p-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+      >
+        <option value="taoglas">Taoglas</option>
+        <option value="rfelements">RF Elements</option>
+        <option value="sample">Sample</option>
+      </select>
+      <label className="text-sm text-[#d1d5db]" htmlFor="antenna-type">
+        Tipo de antena
       </label>
-      <input
+      <select
         id="antenna-type"
         value={antennaType}
         onChange={(event) => setAntennaType(event.target.value)}
-        className="bg-[#101020] border border-[#333] p-2 text-xs"
-      />
-      <label className="text-[11px] text-[#aaa]" htmlFor="polarization">
-        Polarization
+        className="cursor-pointer bg-[#1e293b] border border-[#64748b] p-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+      >
+        <option value="">Sin especificar</option>
+        <option value="patch">Patch</option>
+        <option value="dipole">Dipolo</option>
+        <option value="monopole">Monopolo</option>
+        <option value="yagi">Yagi</option>
+      </select>
+      <label className="text-sm text-[#d1d5db]" htmlFor="polarization">
+        Polarización
       </label>
-      <input
+      <select
         id="polarization"
         value={polarization}
         onChange={(event) => setPolarization(event.target.value)}
-        className="bg-[#101020] border border-[#333] p-2 text-xs"
-      />
+        className="cursor-pointer bg-[#1e293b] border border-[#64748b] p-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+      >
+        <option value="">Sin especificar</option>
+        <option value="horizontal">Horizontal</option>
+        <option value="vertical">Vertical</option>
+        <option value="linear">Lineal</option>
+        <option value="circular">Circular</option>
+      </select>
       {imageReconstructionMethod === "revolution" && (
         <>
-          <label className="text-[11px] text-[#aaa]" htmlFor="plane">
-            Vertical cut plane
+          <label className="text-sm text-[#d1d5db]" htmlFor="plane">
+        Plano del corte vertical
           </label>
           <select
             id="plane"
             value={plane}
             onChange={(event) => setPlane(event.target.value as "XZ" | "YZ")}
-            className="bg-[#101020] border border-[#333] p-2 text-xs"
+            className="bg-[#101020] border border-[#333] p-2 text-sm"
           >
             <option value="XZ">XZ</option>
             <option value="YZ">YZ</option>
           </select>
         </>
       )}
-      <label className="text-[11px] text-[#aaa]" htmlFor="angular-resolution">
-        Angular resolution
+      <label className="text-sm text-[#d1d5db]" htmlFor="angular-resolution">
+        Resolución angular
       </label>
       <select
         id="angular-resolution"
@@ -226,7 +241,7 @@ export function ReconstructionForm({
             setAngularStepDeg(selected as AngularStepDeg);
           }
         }}
-        className="bg-[#101020] border border-[#333] p-2 text-xs"
+        className="bg-[#101020] border border-[#333] p-2 text-sm"
       >
         {ANGULAR_STEP_OPTIONS.map((step) => (
           <option key={step} value={step}>
@@ -237,29 +252,29 @@ export function ReconstructionForm({
       <button
         type="submit"
         disabled={loading}
-        className="bg-[#4b4bbf] hover:bg-[#6060d8] disabled:opacity-50 p-2 text-xs"
+        className="cursor-pointer rounded bg-cyan-700 hover:bg-cyan-600 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 p-2 text-sm font-semibold"
       >
-        {loading ? "Reconstructing…" : "Reconstruct"}
+        {loading ? "Reconstruyendo…" : "Reconstruir"}
       </button>
       </form>
       <section className="flex flex-col gap-3 border-t border-[#333] pt-4">
-        <h3 className="text-[#7b7bff] text-xs font-bold">Reconstruct from JSON</h3>
-        <label className="text-[11px] text-[#aaa]" htmlFor="json-reconstruction-method">
-          Reconstruction method
+        <h3 className="text-[#7b7bff] text-xs font-bold">Reconstrucción desde JSON</h3>
+      <label className="text-sm text-[#d1d5db]" htmlFor="json-reconstruction-method">
+          Método de reconstrucción
         </label>
         <select
           id="json-reconstruction-method"
           value={jsonReconstructionMethod}
           onChange={(event) => setJsonReconstructionMethod(event.target.value as "revolution" | "patent")}
-          className="bg-[#101020] border border-[#333] p-2 text-xs"
+          className="bg-[#101020] border border-[#333] p-2 text-sm"
         >
-          <option value="revolution">Revolution</option>
-          <option value="patent">Patent hybrid</option>
+          <option value="revolution">Revolución</option>
+          <option value="patent">Híbrido de dos cortes</option>
         </select>
         {jsonReconstructionMethod === "patent" && (
           <>
-            <label className="text-[11px] text-[#aaa]" htmlFor="xy-front-angle">
-              XY front angle (degrees)
+            <label className="text-sm text-[#d1d5db]" htmlFor="xy-front-angle">
+              Ángulo frontal XY (grados)
             </label>
             <input
               id="xy-front-angle"
@@ -269,10 +284,10 @@ export function ReconstructionForm({
               step="any"
               value={horizontalFrontAngle}
               onChange={(event) => setHorizontalFrontAngle(event.target.value)}
-              className="bg-[#101020] border border-[#333] p-2 text-xs"
+              className="bg-[#101020] border border-[#333] p-2 text-sm"
             />
-            <label className="text-[11px] text-[#aaa]" htmlFor="xz-front-angle">
-              XZ front angle (degrees)
+            <label className="text-sm text-[#d1d5db]" htmlFor="xz-front-angle">
+              Ángulo frontal XZ (grados)
             </label>
             <input
               id="xz-front-angle"
@@ -282,12 +297,12 @@ export function ReconstructionForm({
               step="any"
               value={verticalFrontAngle}
               onChange={(event) => setVerticalFrontAngle(event.target.value)}
-              className="bg-[#101020] border border-[#333] p-2 text-xs"
+              className="bg-[#101020] border border-[#333] p-2 text-sm"
             />
           </>
         )}
-        <label className="text-[11px] text-[#aaa]" htmlFor="pattern-json">
-          Extracted 2D pattern JSON
+        <label className="text-sm text-[#d1d5db]" htmlFor="pattern-json">
+          Archivo JSON del patrón 2D
         </label>
         <input
           id="pattern-json"
@@ -304,7 +319,7 @@ export function ReconstructionForm({
           disabled={loading || !jsonFile}
           onClick={async () => {
             if (!jsonFile) {
-              setJsonValidationError("Select an extracted pattern JSON file first.");
+              setJsonValidationError("Selecciona primero el archivo JSON del patrón extraído.");
               return;
             }
             const horizontalAngle = Number(horizontalFrontAngle);
@@ -315,7 +330,7 @@ export function ReconstructionForm({
                 !Number.isFinite(horizontalAngle) || horizontalAngle < 0 || horizontalAngle >= 360 ||
                 !Number.isFinite(verticalAngle) || verticalAngle < 0 || verticalAngle >= 360)
             ) {
-              setJsonValidationError("Front angles must be finite values in [0, 360).");
+              setJsonValidationError("Los ángulos frontales deben ser valores finitos entre 0° y menos de 360°.");
               return;
             }
             setJsonValidationError(null);
@@ -325,9 +340,9 @@ export function ReconstructionForm({
               verticalFrontAngleDeg: verticalAngle,
             });
           }}
-          className="bg-[#343477] hover:bg-[#484891] disabled:opacity-50 p-2 text-xs"
+          className="cursor-pointer rounded bg-indigo-700 hover:bg-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 p-2 text-sm font-semibold"
         >
-          {loading ? "Loading JSON…" : "Load JSON pattern"}
+          {loading ? "Cargando JSON…" : "Cargar patrón JSON"}
         </button>
         {(jsonValidationError ?? validationError ?? error) && (
           <p role="alert" className="text-[11px] text-[#ff8080]">

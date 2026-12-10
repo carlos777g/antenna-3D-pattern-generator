@@ -32,8 +32,8 @@ afterEach(() => {
 describe("AnalyticalPatternForm", () => {
   it("analyticalFormOffersExactPresets", () => {
     render(<AnalyticalPatternForm onPattern={vi.fn()} />);
-    const preset = screen.getByLabelText(/preset/i) as HTMLSelectElement;
-    const expression = screen.getByLabelText(/expression/i) as HTMLInputElement;
+    const preset = screen.getByLabelText(/plantilla/i) as HTMLSelectElement;
+    const expression = screen.getByLabelText(/expresión/i) as HTMLInputElement;
     const cases = [
       ["isotropic", "1"],
       ["short-dipole", "sin(theta)"],
@@ -45,14 +45,14 @@ describe("AnalyticalPatternForm", () => {
     for (const [value, expectedExpression] of cases) {
       fireEvent.change(preset, { target: { value } });
       expect(expression.value).toBe(expectedExpression);
-      expect((screen.getByLabelText(/quantity/i) as HTMLSelectElement).value).toBe("field");
+      expect((screen.getByLabelText(/magnitud/i) as HTMLSelectElement).value).toBe("field");
     }
   });
 
   it("exposes the documented defaults and input ranges", () => {
     render(<AnalyticalPatternForm onPattern={vi.fn()} />);
 
-    expect((screen.getByLabelText(/quantity/i) as HTMLSelectElement).value).toBe("field");
+    expect((screen.getByLabelText(/magnitud/i) as HTMLSelectElement).value).toBe("field");
     const thetaSteps = screen.getByLabelText(/theta steps/i) as HTMLInputElement;
     const phiSteps = screen.getByLabelText(/phi steps/i) as HTMLInputElement;
     const dynamicRange = screen.getByLabelText(/dynamic range/i) as HTMLInputElement;
@@ -73,7 +73,7 @@ describe("AnalyticalPatternForm", () => {
     mockSuccess();
     const onPattern = vi.fn();
     render(<AnalyticalPatternForm onPattern={onPattern} />);
-    fireEvent.change(screen.getByLabelText(/expression/i), { target: { value: "cos(phi)" } });
+    fireEvent.change(screen.getByLabelText(/expresión/i), { target: { value: "cos(phi)" } });
 
     await act(async () => { await vi.advanceTimersByTimeAsync(299); });
     expect(fetch).not.toHaveBeenCalled();
@@ -103,7 +103,7 @@ describe("AnalyticalPatternForm", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(fetchMock).toHaveBeenCalledOnce();
 
-    fireEvent.change(screen.getByLabelText(/expression/i), { target: { value: "sin(phi)" } });
+    fireEvent.change(screen.getByLabelText(/expresión/i), { target: { value: "sin(phi)" } });
     expect(signals[0]?.aborted).toBe(true);
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(fetchMock).toHaveBeenCalledTimes(2);

@@ -27,14 +27,14 @@ export function ControlPanel({
   children?: ReactNode;
 }) {
   return (
-    <aside className="w-72 p-5 bg-[#1a1a2e] flex flex-col gap-5 overflow-y-auto text-[#e0e0ff]">
-      <h2 className="text-[#7b7bff] text-sm font-bold border-b border-[#333] pb-2">
-        Display
+    <aside className="h-full w-full min-w-0 p-5 bg-[#111827] flex flex-col gap-5 overflow-x-hidden overflow-y-auto text-[#f3f4f6] text-sm [zoom:1]">
+      <h2 className="text-[#67e8f9] text-lg font-bold border-b border-[#475569] pb-2">
+        Visualización
       </h2>
 
       <div className="flex flex-col gap-1">
-        <label htmlFor="floor-db" className="text-[11px] text-[#aaa]">
-          Dynamic range floor: <b className="text-white">{floorDb} dB</b>
+        <label htmlFor="floor-db" className="text-sm text-[#d1d5db]">
+          Límite inferior del rango dinámico: <b className="text-white">{floorDb} dB</b>
         </label>
         <input
           id="floor-db"
@@ -45,14 +45,14 @@ export function ControlPanel({
           value={floorDb}
           onChange={(event) => onFloorChange(Number(event.target.value))}
         />
-        <p className="text-[11px] text-[#777]">
-          Magnitudes at or below this level are drawn at the origin.
+          <p className="text-xs text-[#a1a1aa]">
+          Las magnitudes iguales o inferiores a este nivel se dibujan en el origen.
         </p>
       </div>
 
       <div className="flex flex-col gap-1">
-        <label htmlFor="radius-gamma" className="text-[11px] text-[#aaa]">
-          Shape contrast: <b className="text-white">{radiusGamma.toFixed(1)}</b>
+        <label htmlFor="radius-gamma" className="text-sm text-[#d1d5db]">
+          Contraste de forma: <b className="text-white">{radiusGamma.toFixed(1)}</b>
         </label>
         <input
           id="radius-gamma"
@@ -63,28 +63,26 @@ export function ControlPanel({
           value={radiusGamma}
           onChange={(event) => onRadiusGammaChange(Number(event.target.value))}
         />
-        <p className="text-[11px] text-[#777]">
-          Higher values make low-level dB regions visually narrower. Stored dB
-          values are unchanged.
+          <p className="text-xs text-[#a1a1aa]">
+          Los valores altos estrechan visualmente las regiones de bajo nivel. Los valores dB no cambian.
         </p>
       </div>
 
       {rangeDb && (
-        <p className="text-[11px] text-[#aaa]">
-          Pattern range: {rangeDb.min} dB to {rangeDb.max} dB
+        <p className="text-xs text-[#d1d5db]">
+          Rango del patrón: {rangeDb.min} dB a {rangeDb.max} dB
         </p>
       )}
 
       {symmetryAssumption === "axial" && (
         <p className="text-[11px] text-[#ffcc66] border border-[#5a4a20] p-2">
-          Reconstructed under an axial symmetry assumption. This is a
-          simplification, not an equivalent-accuracy result.
+          Reconstruido suponiendo simetría axial. Es una simplificación, no un resultado de precisión equivalente.
         </p>
       )}
 
       {frontBackDifferenceDb !== null && (
-        <p className="text-[11px] text-[#aaa]">
-          Front/back disagreement: {frontBackDifferenceDb.toFixed(2)} dB
+        <p className="text-xs text-[#d1d5db]">
+          Diferencia frente/espalda: {frontBackDifferenceDb.toFixed(2)} dB
         </p>
       )}
 

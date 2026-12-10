@@ -19,7 +19,7 @@ export function Viewport({
       <canvas
         ref={canvasRef}
         aria-label="Interactive 3D radiation pattern"
-        className="w-full h-full block cursor-grab active:cursor-grabbing"
+        className="w-full h-full block cursor-crosshair"
       />
       {error && (
         <p role="alert" className="absolute top-4 left-4 bg-[#4a1020] px-3 py-2 text-sm">

@@ -18,7 +18,7 @@ export function ViewProfilesOverlay({
   return (
     <aside
       aria-label="Original 2D input views"
-      className="absolute bottom-4 left-4 z-10 grid max-h-64 grid-cols-2 gap-2 rounded bg-[#171725]/95 p-2 shadow"
+      className="absolute left-4 top-4 z-10 grid max-h-64 grid-cols-2 gap-2 rounded bg-[#171725]/95 p-2 shadow"
     >
       {views.map((view) => (
         <figure key={view.plane} className="w-32">
