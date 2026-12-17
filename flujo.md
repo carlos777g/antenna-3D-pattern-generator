@@ -1,6 +1,6 @@
-# Flujo de datos: imagen → JSON → sólido de revolución
+# Flujo de datos: imagen/JSON → patrón 3D → visor
 
-Este documento explica el flujo actual de la aplicación y los ficheros que conviene seguir para entender la creación del patrón 3D.
+Este documento resume los flujos actuales del cliente, la API y el servicio Python: reconstrucción desde imágenes, carga de JSON extraído y entrada analítica.
 
 ## Resumen
 
@@ -38,8 +38,14 @@ Three.js crea BufferGeometry, colores y renderizado WebGL
 - `packages/client/src/App.tsx`
 
 `ReconstructionForm` recoge la imagen, proveedor, tipo de antena,
-polarización y plano vertical (`XZ` o `YZ`). Al pulsar **Reconstruct**,
+polarización y plano vertical (`XZ` o `YZ`). El proveedor se elige entre Taoglas,
+RF Elements y Sample; tipo de antena y polarización también se seleccionan de
+opciones acotadas. Al pulsar **Reconstruir**,
 `App.tsx` llama a `submitReconstruction(input)`.
+
+Para el método híbrido, el formulario envía dos archivos con roles explícitos:
+XY horizontal y XZ vertical, además de sus ángulos frontales independientes.
+La resolución angular disponible es 1°, 0.5° o 0.2° (por defecto 1°).
 
 `reconstructionService.ts` crea un `FormData` y envía:
 
@@ -47,8 +53,18 @@ polarización y plano vertical (`XZ` o `YZ`). Al pulsar **Reconstruct**,
 POST /api/reconstruction
 ```
 
-Los campos multipart son `image`, `provider`, `antennaType`, `polarization`,
-`plane` y `reconstructionMethod`.
+La ruta de revolución envía `image`, `provider`, `antennaType`, `polarization`,
+`plane`, `reconstructionMethod` y `angularStepDeg`. La ruta híbrida envía
+`xyImage`, `xzImage`, los metadatos compartidos, resolución y ambos ángulos
+frontales a `POST /api/reconstruction/patent`.
+
+El formulario también permite seleccionar un JSON de extracción y solicitar su
+reconstrucción mediante `POST /api/reconstruction/from-json`. Esta ruta está
+deshabilitada por defecto y requiere `ENABLE_JSON_RECONSTRUCTION=true` en el
+servidor. El método de reconstrucción se puede elegir entre revolución e híbrido.
+La entrada analítica, disponible desde el selector de modo de la aplicación,
+envía una expresión a `POST /api/pattern/analytical` y renderiza la respuesta;
+no es una sesión de reconstrucción persistida.
 
 Durante el desarrollo, `packages/client/vite.config.ts` reenvía `/api` al
 servidor Node en `http://localhost:3001`.
@@ -378,6 +394,17 @@ data/sessions/{uuid}.json
 Contiene la vista original y `pattern3d` con 181 × 360 valores. Es el
 resultado que consume el cliente.
 
-La aplicación actual recibe una imagen desde el formulario y vuelve a ejecutar
-la extracción. Todavía no existe una ruta frontend para cargar directamente un
-JSON de extracción ya generado.
+La aplicación puede recibir imágenes y volver a ejecutar la extracción, o cargar
+un JSON de extracción mediante el formulario dedicado. La ruta JSON está
+deshabilitada por defecto en el servidor; requiere `ENABLE_JSON_RECONSTRUCTION=true`.
+
+## Vistas y controles del cliente
+
+El cliente presenta controles en español, con selectores para proveedor, tipo de
+antena y polarización. El panel lateral tiene ancho independiente del zoom de la
+escena y puede abrirse u ocultarse mediante el botón de menú; en pantallas
+estrechas se muestra como panel superpuesto.
+
+Al pasar el puntero sobre la malla se muestra en la esquina inferior izquierda
+una muestra `θ`/`φ`/dB. El dato se actualiza en el evento de puntero; no se mueve
+el cuadro con el cursor.

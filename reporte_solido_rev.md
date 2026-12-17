@@ -1,6 +1,6 @@
 # Reporte: meseta en el pico de patrones 3D por revolución
 
-**Fecha:** 15 de noviembre de 2026  
+**Fecha:** 9 de diciembre de 2026
 **Propósito:** dejar contexto, observaciones y ejemplos reproducibles para la
 próxima sesión y para el reporte final del proyecto.
 
@@ -119,11 +119,16 @@ obtener este efecto inventaría datos si el gráfico no respalda esa caída.
 
 ## Estado de las herramientas del proyecto
 
-- El cursor del cliente muestra `θ`, `φ` y el dB del perfil 2D original más
-  cercano; el cálculo de la forma sigue usando `pattern3d` normalizado.
-- El cliente permite seleccionar un JSON extraído y solicitar la reconstrucción
-  al servidor.
+- El cliente muestra `θ`, `φ` y el dB del perfil 2D original más cercano en un
+  cuadro fijo en la esquina inferior izquierda; el cálculo de la forma sigue
+  usando `pattern3d` normalizado.
+- El cliente permite cargar un JSON extraído y solicitar su reconstrucción al
+  servidor, además de los flujos por imágenes y expresión analítica.
+- El panel de ajustes es independiente del zoom de la escena, se puede ocultar
+  con el botón de menú y se adapta como panel superpuesto en pantallas estrechas.
+- Los controles de entrada están en español; proveedor, tipo de antena y
+  polarización se eligen mediante selectores.
 - La ruta `POST /api/reconstruction/from-json` está deshabilitada por defecto y
   requiere iniciar el servidor con `ENABLE_JSON_RECONSTRUCTION=true`.
-- Commits relacionados: `673f626` (resolución angular y cursor), `a8c3bff`
-  (reconstrucción JSON opt-in) y `481c546` (carga JSON desde el cliente).
+- El commit de interfaz `0f3ee30` agrupa la posición de los perfiles XY/XZ, el
+  indicador de muestra estático y el rediseño/adaptación del panel lateral.

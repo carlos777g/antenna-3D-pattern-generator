@@ -1,5 +1,7 @@
 # Reconstrucción híbrida de patrón 3D por patente
 
+**Estado de implementación actualizado:** 9 de diciembre de 2026.
+
 ## Resumen
 
 La aplicación reconstruye un patrón de radiación 3D a partir de dos cortes
@@ -135,6 +137,19 @@ el servidor elimina los temporales tanto en éxito como en error.
 | `python/reconstruction-service/pipeline.py` | Reutiliza `process_single_image` para extraer cada gráfica con el plano indicado. |
 | `python/reconstruction-service/modules/result_writer.py` | Convierte muestras al contrato de sesión y serializa `pattern3d` y diagnósticos. |
 | `python/reconstruction-service/reconstruction/patent.py` | Implementa `AntennaCuts`, alineación e interpolación periódica, ecuación híbrida, cuadrícula, normalización y diagnósticos. |
+
+## Estado actual de la interfaz
+
+El cliente ofrece la selección del método de revolución o híbrido, proveedor
+(Taoglas, RF Elements o Sample; Taoglas por defecto), tipo de antena y
+polarización. Tipo de antena y polarización están acotados a opciones; una opción
+vacía deja el metadato sin especificar. La interfaz visible está en español y
+envía al servidor los valores de opción definidos por el contrato de metadatos.
+
+Los ángulos frontales XY/XZ y la resolución angular se pueden ajustar en el
+formulario. El panel de ajustes puede ocultarse con el botón de menú y se adapta
+a pantallas estrechas. Estos cambios son de interfaz y no modifican la ecuación
+ni la generación del patrón híbrido.
 
 ### Pruebas relacionadas
 
